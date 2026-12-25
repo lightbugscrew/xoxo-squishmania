@@ -1036,10 +1036,12 @@ function layout(){
  const kx=w/WW,ky=h/WH,first=!P.x;WW=w;WH=h;G=g;const at=(k,x,y)=>{ST[k].x=x*w;ST[k].y=WALL+y*(h-WALL);};
  if(w>h){at('work',.14,.2);at('box',.38,.2);at('wear',.63,.2);at('mini',.84,.2);at('pc',.2,.66);at('shop',.74,.6);}
  else{at('work',.31,.14);at('box',.67,.14);at('wear',.3,.4);at('mini',.7,.4);at('pc',.2,.76);at('shop',.68,.7);}
- {const a=ST.work,b=ST.box,m=w>h?a.w/2+14:0;a.x=w>h?Math.max(a.x,m):w/2-84;b.x=a.x+a.w/2+b.w/2+12;} // making and packing stand side by side
+ {const a=ST.work,b=ST.box,m=w>h?a.w/2+14:0;a.x=w>h?Math.max(a.x,m):w/2-84;b.x=a.x+a.w/2+b.w/2+12;
+  const p=ST.pc,q=ST.shop;q.x=w>h?Math.min(q.x,w-q.w/2-14):w/2+69;p.x=q.x-q.w/2-p.w/2-14;p.y=q.y-6;} // and so do the computer and the counter
+ // making and packing stand side by side
  for(const k of['work','box','mini','wear']){ST[k].sx=ST[k].x;ST[k].sy=ST[k].y+ST[k].h/2+(k==='mini'||k==='wear'?(w>h?74:92):40);}
- ST.shop.sx=ST.shop.x;ST.shop.sy=ST.shop.y-ST.shop.h/2-16;ST.pc.sx=ST.pc.x+ST.pc.w/2+34;ST.pc.sy=ST.pc.y+20;
- if(first){P.x=w*.46;P.y=WALL+(h-WALL)*(w>h?.56:.61);}else{P.x*=kx;P.y*=ky;P.path=[];const t=P.then;if(t)walkTo(ST[t].sx,ST[t].sy,t);for(const f of Object.values(N.pals)){f.path=[];[f.x,f.y]=palSpot(f);}}
+ ST.shop.sx=ST.shop.x;ST.shop.sy=ST.shop.y-ST.shop.h/2-16;ST.pc.sx=ST.pc.x;ST.pc.sy=ST.pc.y+ST.pc.h/2+64;
+ if(first){P.x=w*(w>h?.2:.46);P.y=WALL+(h-WALL)*(w>h?.68:.57);}else{P.x*=kx;P.y*=ky;P.path=[];const t=P.then;if(t)walkTo(ST[t].sx,ST[t].sy,t);for(const f of Object.values(N.pals)){f.path=[];[f.x,f.y]=palSpot(f);}}
 }
 const zone=t=>[t.x-t.w/2-28,t.y-t.h/2-10,t.x+t.w/2+28,t.y+t.h/2+30];
 const inZ=(x,y,z)=>x>z[0]&&x<z[2]&&y>z[1]&&y<z[3];
@@ -1095,7 +1097,7 @@ const DRAW={
   rr(c,t.x+56,t.y-24,36,32,6,'#ff5fa2',INK,3);rr(c,t.x+61,t.y-19,26,10,3,'#d9ffe9',INK,2);
   if(has('lights'))for(let i=0;i<7;i++)ell(c,t.x-90+i*30,t.y+t.h/2+10+(i%2)*4,5,6,(i+(time*2|0))%2?RAIN[i%6]:'#fff',INK,2);}
 };
-const low=k=>k==='shop'||k==='mini'||k==='wear';
+const low=k=>k==='shop'||k==='pc'||k==='mini'||k==='wear';
 function label(c,k,y,on){
  const n={box:S.shelf.length,shop:S.boxes.length}[k],lab=(ST[k].n+(n?' '+n:'')).toUpperCase();c.font='bold 18px ui-rounded,"Arial Rounded MT Bold","Trebuchet MS",sans-serif';
  const lw=c.measureText(lab).width+30,x=ST[k].x;rr(c,x-lw/2,y-15,lw,30,15,on?'#ffe27a':'#fff',INK,3);txt(c,lab,x,y+1,18);
@@ -1108,7 +1110,7 @@ function dHome(){
  if(w)for(let x=16,j=0;x<WW;x+=36,j++)heartP(c,x,j%2?20:56,7,'#ff9fc4');
  c.fillStyle='#fff';c.fillRect(0,WALL-12,WW,12);c.fillStyle=INK;c.fillRect(0,WALL-1,WW,3);
  {const g=has('sign');rr(c,WW/2-122,12,244,42,21,g?'#ffd23d':'#ff5fa2',INK,4);txt(c,'Xoxo Squishmania',WW/2,34,20,g?INK:'#fff');if(g)for(const s of[-1,1])starP(c,WW/2+s*122,32,16,.5,'#fff3a0',INK);}
- const rx=WW*.46,ry=WALL+(WH-WALL)*(WW>WH?.53:.61);ell(c,rx,ry,66,34,'#ffb9d3','#fff',5);heartP(c,rx,ry-2,16,'#fff');
+ const rx=WW*(WW>WH?.2:.46),ry=WALL+(WH-WALL)*(WW>WH?.65:.57);ell(c,rx,ry,66,34,'#ffb9d3','#fff',5);heartP(c,rx,ry-2,16,'#fff');
  rr(c,ST.shop.x-46,WH-20,92,30,8,'#86e0b3',INK,4);
  if(P.mark)ell(c,P.mark.x,P.mark.y,20*(1.4-P.mark.t),9*(1.4-P.mark.t),null,'#ff5fa2',4);
  const L=Object.keys(ST).map(k=>[ST[k].y+ST[k].h/2,()=>{DRAW[k](c,ST[k]);if(low(k))label(c,k,ST[k].y+ST[k].h/2+11,k===hint());}]);
@@ -1120,7 +1122,7 @@ function dHome(){
  const hk=hint();
  for(const k in ST){const t=ST[k],up=k==='pc'?86:k==='shop'?-t.h-21:58,y=t.y-t.h/2-up+(k==='pc'?32:k==='shop'?-10:32);
   const ly=low(k)?t.y+t.h/2+11:y-(k==='pc'?8:0);if(!low(k))label(c,k,ly,k===hk);
-  if(k===hk&&!P.path.length){const ay=(k==='shop'?t.y-t.h/2-10:ly-20)+Math.sin(time*5)*4;c.beginPath();c.moveTo(t.x-13,ay-15);c.lineTo(t.x+13,ay-15);c.lineTo(t.x,ay);c.closePath();c.lineJoin='round';c.fillStyle='#ff5fa2';c.fill();c.strokeStyle=INK;c.lineWidth=3;c.stroke();}}
+  if(k===hk&&!P.path.length){const ay=(k==='shop'?t.y-t.h/2-10:k==='pc'?t.y-74:ly-20)+Math.sin(time*5)*4;c.beginPath();c.moveTo(t.x-13,ay-15);c.lineTo(t.x+13,ay-15);c.lineTo(t.x,ay);c.closePath();c.lineJoin='round';c.fillStyle='#ff5fa2';c.fill();c.strokeStyle=INK;c.lineWidth=3;c.stroke();}}
  for(const o of[P,...Object.values(N.pals)])if(o.em)smileBubble(c,o);
  c.restore();
 }
