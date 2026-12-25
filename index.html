@@ -145,6 +145,7 @@ function raspMold(){
 }
 const GELS=['#ff7eb3','#ff6b6b','#ffb35c','#ffe066','#86e0b3','#7cc8ff','#b99bff','#fff3f8'];
 const EYES=['dot','shine','sleep','heart','happy','wink','star','giggle','sparkle'], MOUTHS=['smile','cat','oh','tongue','laugh','grin','kiss','wide']; // add new ones at the end: saved-game links count positions
+const VER=21; // raise by one with every upload
 const DB=''; // address of the Firebase database for playing with friends; empty = the button is hidden
 const SMILES=[['Usměvavý','happy','smile'],['Veselý','happy','laugh'],['Rozesmátý','giggle','laugh'],['Zubatý','happy','grin'],['Zamilovaný','heart','wide'],['Nadšený','star','laugh'],['Mrkací','wink','smile'],['S jazykem','wink','tongue'],['S pusinkou','wink','kiss'],['Kočičí','sparkle','cat'],['Spokojený','sleep','wide'],['Překvapený','sparkle','oh']]; // happy faces only
 const DECS=['bow','heart','star','flower','crown','glasses'];
@@ -1209,6 +1210,7 @@ function dHome(){
  c.restore();
 }
 function dTitle(){
+ const ver=()=>txt(cx,'VERZE '+VER,W-14,18,15,'#5b2149','right');
  cx.fillStyle='#bfeaff';cx.fillRect(0,0,W,H);
  for(let i=0;i<5;i++){const x=((i*.27*W+time*8)%(W+160))-80,y=H*(.08+(i%3)*.09);for(const[a,b,r]of[[-26,4,18],[0,-6,26],[28,4,20]])ell(cx,x+a,y+b,r,r,'#fff');}
  cx.fillStyle='#9fe0a4';cx.fillRect(0,H/2+96*K,W,H);
@@ -1222,7 +1224,7 @@ function dTitle(){
   c.save();c.translate(-58,34);c.scale(.17,.17);boxFront(c,'#b99bff');c.restore();
   t.forEach((m,i)=>{c.save();c.translate((i-1)*104-6,112+Math.abs(Math.sin(time*2.2+i))*-10);c.scale(.36,.36);squishy(c,{m,done:true,glit:i===0,layers:[{c:g[i][0],a:.5},{c:g[i][1],a:.5}],eyes:['shine','sleep','dot'][i],mouth:['cat','smile','tongue'][i],dec:i===0?[{t:'bow',x:60,y:-100}]:[]},time);c.restore();});
   c.save();c.lineJoin='round';txt(c,'',0,0,42);c.font='bold 38px ui-rounded,"Arial Rounded MT Bold","Trebuchet MS",sans-serif';c.strokeStyle='#fff';c.lineWidth=12;c.strokeText('SQUISHMANIA',0,-148);c.fillStyle='#d93680';c.fillText('SQUISHMANIA',0,-148);c.font=c.font.replace('38px','30px');c.strokeText('XOXO',0,-182);c.fillText('XOXO',0,-182);c.restore();
- },0,8);
+ },0,8);ver();
 }
 
 /* ---------- loop ---------- */
@@ -1256,7 +1258,15 @@ function frame(t){
  requestAnimationFrame(frame);
 }
 {const c=$('#money canvas').getContext('2d');c.translate(30,30);ell(c,0,0,27,27,'#ff73ac',INK,3);heartP(c,0,2,12,'#fff');}
-resize();layout();ui();fromLink();requestAnimationFrame(frame);
+/* a device may remember an old copy of the game: look for a newer one and open it, the saved game stays */
+async function newest(){
+ if(!location.protocol.startsWith('http'))return;
+ try{const t=await(await fetch('index.html?c='+Date.now(),{cache:'no-store'})).text(),m=t.match(/const VER=(\d+);/);
+  if(m&&+m[1]>VER&&(scr==='title'||scr==='home')&&!N.code&&$('#dlg').hidden&&!location.search.includes('v='+m[1])){if(played())save();location.replace(location.pathname+'?v='+m[1]);}
+ }catch(e){}
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)newest();});
+resize();layout();ui();fromLink();requestAnimationFrame(frame);newest();
 </script>
 </body>
 </html>
