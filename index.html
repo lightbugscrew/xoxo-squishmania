@@ -66,6 +66,10 @@ header b{flex:1;overflow:hidden;text-overflow:ellipsis;font-size:18px;white-spac
 #start{position:absolute;left:0;right:0;bottom:4%;display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:center}
 #start button{border-radius:99px}#play{font-size:26px;padding:16px 44px}
 body:not(.title) #start{display:none}
+#pals{position:absolute;left:10px;bottom:10px;display:none;gap:8px;align-items:center}.home.net #pals{display:flex}
+#pals button{border:4px solid var(--ink);border-radius:99px;background:#fff}#smb{padding:4px!important;line-height:0}#smb canvas{width:48px;height:48px}#smb[hidden]{display:none}
+#dlg input{display:block;margin:0 auto 14px;width:7em;font:bold 40px sans-serif;text-align:center;text-transform:uppercase;letter-spacing:.12em;padding:8px;border:4px solid var(--line);border-radius:18px;color:var(--ink);user-select:text;-webkit-user-select:text;touch-action:auto}
+#dlg .code{font-size:52px;font-weight:bold;letter-spacing:.14em;margin:0 0 10px}#dlg .wrap{margin-left:auto;margin-right:auto}
 #save{background:#fff;color:var(--ink);border-radius:99px;padding:8px 16px;font-size:17px;font-weight:bold;min-height:40px}
 #dlg{position:fixed;inset:0;z-index:9;background:#5b2149aa;display:flex;align-items:center;justify-content:center;padding:16px}
 #dlg[hidden]{display:none}
@@ -99,7 +103,7 @@ body:not(.title) #start{display:none}
 <body class="title">
 <div id="app">
  <header><button id="leave">Odejít</button><b>Xoxo Squishmania</b><button id="save">Uložit</button><span id="money"><canvas width="60" height="60"></canvas><span id="coins">0</span></span><button id="snd"></button></header>
- <main id="stage"><canvas id="cv"></canvas><div id="toast" role="status"></div>
+ <main id="stage"><canvas id="cv"></canvas><div id="toast" role="status"></div><div id="pals"><button id="palb" class="big lite">Kamarádi</button><button id="smb" class="big lite" aria-label="Poslat smajlíka"></button></div>
   <div id="calc" hidden><output>0</output><div></div></div>
   <div id="start"><button id="play" class="big">Hrát</button><button id="load0" class="big lite">Načíst hru</button></div></main>
  <section id="tray"></section>
@@ -141,6 +145,7 @@ function raspMold(){
 }
 const GELS=['#ff7eb3','#ff6b6b','#ffb35c','#ffe066','#86e0b3','#7cc8ff','#b99bff','#fff3f8'];
 const EYES=['dot','shine','sleep','heart','happy','wink','star','giggle','sparkle'], MOUTHS=['smile','cat','oh','tongue','laugh','grin','kiss','wide']; // add new ones at the end: saved-game links count positions
+const DB=''; // address of the Firebase database for playing with friends; empty = the button is hidden
 const SMILES=[['Usměvavý','happy','smile'],['Veselý','happy','laugh'],['Rozesmátý','giggle','laugh'],['Zubatý','happy','grin'],['Zamilovaný','heart','wide'],['Nadšený','star','laugh'],['Mrkací','wink','smile'],['S jazykem','wink','tongue'],['S pusinkou','wink','kiss'],['Kočičí','sparkle','cat'],['Spokojený','sleep','wide'],['Překvapený','sparkle','oh']]; // happy faces only
 const DECS=['bow','heart','star','flower','crown','glasses'];
 const PLUSH={bunny:{n:'Králíček',v:10},teddy:{n:'Méďa',v:10},kitty:{n:'Kočka',v:10}};
@@ -349,11 +354,12 @@ const item=(on,label,name,ic,fn)=>{const b=btn('it'+(on?' on':''),()=>{snd.tap()
 const row=(...k)=>el('div','row',...k), wrow=(...k)=>el('div','row wrap',...k);
 const back=fn=>btn('big lite',()=>{snd.tap();fn();ui();},'Zpět');
 function next(label,ok,fn){const b=btn('big',()=>{snd.pop();fn();ui();},label);b.disabled=!ok;return b;}
-function go(s){tryOn={};making=false;parts=[];if(M)endCatch();Z=null;scr=s;drag=null;pouring=false;$('#calc').hidden=true;if(s==='home'&&C&&(C.st==='open'||C.st==='out'))C=null;P.path=[];P.then=null;ui();}
+function go(s){tryOn={};making=false;parts=[];if(M)endCatch();Z=null;scr=s;drag=null;pouring=false;$('#calc').hidden=true;netGo(s);if(s==='home'&&C&&(C.st==='open'||C.st==='out'))C=null;P.path=[];P.then=null;ui();if(s==='home'&&N.want&&S.me){const w=N.want;N.want=null;netJoin(w);}}
 function visit(k){go('home');walkTo(ST[k].sx,ST[k].sy,k);}
 
 function ui(){
- document.body.className=scr==='title'||scr==='home'?scr:'';
+ document.body.className=(scr==='title'||scr==='home'?scr:'')+(DB?' net':'');
+ $('#palb').textContent=N.code?'Domeček '+N.code:'Kamarádi';$('#smb').hidden=!N.code;
  $('#coins').textContent=S.coins;$('#play').textContent=played()?'Pokračovat':'Hrát';
  $('#snd').innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="#5b2149" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="#ff94bf"/>'+(S.mute?'<path d="M17 9l5 6M22 9l-5 6"/>':'<path d="M17 9q3 3 0 6"/>')+'</svg>';
  $('#snd').setAttribute('aria-label',S.mute?'Zapnout zvuk':'Vypnout zvuk');
@@ -751,11 +757,100 @@ function askLoad(g){
   el('div','btns',dbtn('Ano, načíst',()=>{dlg();if(M)M=null;Z=null;C=null;closing=0;B=newB();bs=0;Q=newQ();step=0;S=g;save();snd.yay();go('home');toast('Hra je načtená!');}),dbtn('Ne',()=>dlg(),true)));
 }
 function fromLink(){
+ if(DB&&location.hash.startsWith('#dum=')){const k=cleanCode(location.hash.slice(5));try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}
+  if(k.length===5)dlg(h2('Jít za kamarády?'),el('p','','Kód domečku je '+k+'.'),el('div','btns',dbtn('Jít tam',()=>{dlg();N.want=k;if(S.me)go('home');else $('#play').click();}),dbtn('Ne',()=>dlg(),true)));return;}
  if(!location.hash.startsWith('#hra='))return;const g=openGame(location.hash);
  try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}
  if(g)askLoad(g);else dlg(h2('Odkaz nefunguje'),el('p','','Zkus ho zkopírovat a poslat znovu celý.'),el('div','btns',dbtn('Zavřít',()=>dlg())));
 }
 addEventListener('hashchange',fromLink);
+
+/* ---------- friends in the house ----------
+   A room is /rooms/CODE/0..3 in a Firebase Realtime Database, used over plain HTTP.
+   Only numbers travel: a random id, time, place, clothes and a smiley. No names, no text. */
+const N={code:null,slot:-1,id:1+Math.random()*2e9|0,d:{},pals:{},es:null,off:0,want:null,busy:false,dirty:false,wait:0,beat:0,me:{x:460,y:560,k:0,e:0,n:0}};
+const LETTERS='BCDFGHJKLMNPRSTVXZ23456789',OLD=25000,SK=['','work','box','pc','shop','mini','wear'];
+const cleanCode=t=>String(t).toUpperCase().replace(/[^A-Z2-9]/g,'').slice(0,5);
+const netUrl=(slot='')=>DB+'/rooms/'+N.code+(slot===''?'':'/'+slot)+'.json';
+const isHere=o=>o&&o.t>Date.now()+N.off-OLD;
+const packLook=()=>{const m=Object.assign({},ME0,S.me);return WEAR.map(w=>Math.max(0,w.o.indexOf(m[w.s])).toString(16)).join('');};
+const openLook=t=>{const m={};WEAR.forEach((w,i)=>{const v=w.o[parseInt(String(t)[i],16)];if(v!==undefined)m[w.s]=v;});return avatar(m);};
+const netData=()=>Object.assign({i:N.id,t:{'.sv':'timestamp'},w:packLook()},N.me);
+async function netPut(slot){
+ const q=await fetch(netUrl(slot),{method:'PUT',body:JSON.stringify(netData())});if(!q.ok){if(q.status===401||q.status===403)return false;throw Error('net '+q.status);}
+ const j=await q.json();N.off=j.t-Date.now();return true;
+}
+/* take a free place; the database refuses a place that somebody else is using */
+async function netTake(){
+ const q=await fetch(netUrl());if(!q.ok)throw Error('net '+q.status);const d=await q.json()||{};let free=[0,1,2,3];
+ const mine=free.find(i=>d[i]&&d[i].i===N.id);if(mine!==undefined)free=[mine,...free.filter(i=>i!==mine)];
+ for(const i of free)if(await netPut(i)){N.slot=i;return Object.keys(d).filter(k=>+k!==i&&isHere(d[k])).length;}
+ return -1;
+}
+async function netJoin(code,make){
+ if(N.busy)return;if(N.code)netLeave();N.busy=true;N.code=code;toast(make?'Otevírám domeček…':'Jdu za kamarády…');
+ try{
+  const n=await netTake();
+  if(n<0){N.code=null;dlg(h2('Domeček je plný'),el('p','','Vejdou se tam čtyři hráči.'),el('div','btns',dbtn('Zavřít',()=>dlg())));}
+  else{netListen();N.beat=0;if(make)palDlg();else if(n===0)dlg(h2('Zatím tu nikdo není'),el('p','','Jsi v domečku '+code+'. Počkej na kamarády, nebo zkontroluj kód.'),el('div','btns',dbtn('Počkat',()=>dlg()),dbtn('Jiný kód',()=>{netLeave();codeDlg();},true)));else{snd.yay();toast('Jsi u kamarádů!');}}
+ }catch(e){N.code=null;N.slot=-1;netFail();}
+ N.busy=false;ui();
+}
+const netFail=()=>dlg(h2('Spojení se nepovedlo'),el('p','','Zkontroluj internet a zkus to znovu.'),el('div','btns',dbtn('Zavřít',()=>dlg())));
+function netListen(){
+ if(N.es)N.es.close();N.d={};const es=N.es=new EventSource(netUrl());
+ const on=patch=>e=>{if(N.es!==es)return;const m=JSON.parse(e.data),p=m.path.split('/').filter(Boolean);
+  const set=(p,v)=>{if(!p.length){N.d=Object.assign({},v);return;}let o=N.d;for(const k of p.slice(0,-1))o=o[k]=Object.assign({},o[k]);v===null?delete o[p[p.length-1]]:o[p[p.length-1]]=v;};
+  if(patch)for(const k in m.data)set([...p,...k.split('/')],m.data[k]);else set(p,m.data);netPals();};
+ es.addEventListener('put',on(false));es.addEventListener('patch',on(true));
+}
+function palSpot(f){const t=ST[SK[f.k]];return t?[clamp(t.sx+(f.slot-1.5)*24,30,WW-30),t.sy+4+f.slot]:[clamp(f.tx/1000*WW,30,WW-30),clamp(WALL+f.ty/1000*(WH-WALL),WALL+22,WH-14)];}
+function netPals(){
+ if(N.slot>=0&&N.d[N.slot]&&N.d[N.slot].i!==N.id)N.dirty=true; // somebody took my place while I was away
+ for(let i=0;i<4;i++){const o=N.d[i];let f=N.pals[i];
+  if(i===N.slot||!isHere(o)||o.i===N.id){if(f){delete N.pals[i];if(scr==='home')snd.pop();}continue;}
+  if(f&&f.i!==o.i)f=null;
+  if(!f){f=N.pals[i]={i:o.i,slot:i,x:ST.shop.x,y:WH-14,path:[],then:null,back:false,mv:false,n:o.n,em:null};snd.bell();toast('Přišel kamarád!');}
+  if(f.w!==o.w){f.w=o.w;f.look=openLook(o.w);}
+  if(f.tx!==o.x||f.ty!==o.y||f.k!==o.k){f.tx=clamp(+o.x||0,0,1000);f.ty=clamp(+o.y||0,0,1000);f.k=SK[o.k]?o.k:0;const[x,y]=palSpot(f);walkTo(x,y,null,f);}
+  if(f.n!==o.n){f.n=o.n;if(SMILES[o.e]){f.em={e:o.e,t:3};if(scr==='home')snd.pop();}}
+ }
+}
+function netMove(x,y,k){N.me.x=Math.round(clamp(x/WW,0,1)*1000);N.me.y=Math.round(clamp((y-WALL)/(WH-WALL),0,1)*1000);N.me.k=Math.max(0,SK.indexOf(k||''));N.dirty=true;}
+function netGo(s){if(N.code&&SK.includes(s))N.me.k=SK.indexOf(s);else if(s==='home'&&P.x)netMove(P.x,P.y,null);N.dirty=true;}
+function netStep(dt){
+ for(const f of Object.values(N.pals)){stride(f,dt);if(!f.path.length&&f.k)f.back=SK[f.k]!=='shop';if(f.em&&(f.em.t-=dt)<0)f.em=null;}
+ if(P.em&&(P.em.t-=dt)<0)P.em=null;
+ if(!N.code||N.slot<0||N.busy)return;
+ N.wait-=dt;N.beat-=dt;if(N.wait>0||!N.dirty&&N.beat>0)return;
+ N.wait=.3;N.beat=8;N.dirty=false;netPals();const code=N.code;
+ netPut(N.slot).then(async ok=>{if(ok||N.code!==code||N.busy)return;N.busy=true;try{if(await netTake()<0){netLeave();toast('Domeček je plný');}else netPals();}catch(e){}N.busy=false;ui();}).catch(()=>{N.wait=3;N.dirty=true;});
+}
+function netLeave(){
+ if(N.code&&N.slot>=0)fetch(netUrl(N.slot),{method:'DELETE',keepalive:true}).catch(()=>{});
+ if(N.es)N.es.close();N.es=null;N.code=null;N.slot=-1;N.d={};N.pals={};ui();
+}
+addEventListener('pagehide',()=>{if(N.code&&N.slot>=0)fetch(netUrl(N.slot),{method:'DELETE',keepalive:true}).catch(()=>{});});
+addEventListener('pageshow',()=>{N.dirty=true;});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){N.beat=0;N.wait=0;if(N.code&&!N.busy&&N.es&&N.es.readyState===2)netListen();}});
+const smFace=(c,i)=>{const[,e,m]=SMILES[i];ell(c,0,0,66,66,'#ffd84d',INK,5);ell(c,-46,18,10,7,'#ff8f7a99');ell(c,46,18,10,7,'#ff8f7a99');c.scale(.8,.8);eyes(c,e,-14);mouth(c,m,26);};
+function smileBubble(c,o){const k=Math.min(1,(3-o.em.t)*6,o.em.t*4),y=o.y-138;c.save();c.translate(o.x,y+Math.sin(time*4)*2);c.scale(k,k);ell(c,0,0,31,31,'#fff',INK,3.5);ell(c,-8,37,5,5,'#fff',INK,3);put(c,0,0,.36,c=>smFace(c,o.em.e));c.restore();}
+function palDlg(){
+ if(!N.code){dlg(h2('Hrát s kamarády'),el('p','','V jednom domečku se uvidí až čtyři hráči.'),el('div','btns',dbtn('Otevřít domeček',()=>{dlg();let k='';while(k.length<5)k+=LETTERS[Math.random()*LETTERS.length|0];netJoin(k,true);}),dbtn('Mám kód',codeDlg),dbtn('Zavřít',()=>dlg(),true)));return;}
+ const out=el('p','','Pošli kód jen těm, které znáš. Teď je vás tu '+(1+Object.keys(N.pals).length)+'.');
+ dlg(h2('Kód domečku'),el('p','code',N.code),out,el('div','btns',dbtn('Pozvat kamarády',async()=>{const url=HOME+'#dum='+N.code;
+   if(navigator.share){try{await navigator.share({title:'Xoxo Squishmania',url});return;}catch(e){if(e.name==='AbortError')return;}}
+   try{await navigator.clipboard.writeText(url);out.textContent='Odkaz je zkopírovaný. Vlož ho třeba do zprávy.';}catch(e){out.textContent='Řekni kamarádům kód.';}}),
+  dbtn('Odejít z domečku',()=>{dlg();netLeave();toast('Jsi zase ve svém domečku');},true),dbtn('Zavřít',()=>dlg(),true)));
+}
+function codeDlg(){
+ const a=el('input',''),msg=el('p','','Napiš kód od kamarádky nebo kamaráda.');a.maxLength=5;a.autocapitalize='characters';a.autocomplete='off';a.spellcheck=false;a.setAttribute('aria-label','Kód domečku');
+ const ok=()=>{const k=cleanCode(a.value);if(k.length<5){msg.textContent='Kód má pět písmen a číslic.';return;}a.blur();dlg();netJoin(k);};a.onkeydown=e=>{if(e.key==='Enter')ok();};
+ dlg(h2('Mám kód'),msg,a,el('div','btns',dbtn('Jít tam',ok),dbtn('Zavřít',()=>dlg(),true)));
+}
+$('#palb').onclick=()=>{audio();snd.tap();palDlg();};
+$('#smb').append(icon(c=>smFace(c,0),.8));
+$('#smb').onclick=()=>{audio();snd.tap();dlg(h2('Poslat smajlíka'),wrow(...SMILES.map(([n],i)=>item(false,'',n,icon(c=>smFace(c,i),.85),()=>{dlg();P.em={e:i,t:3};N.me.e=i;N.me.n=(N.me.n+1)%1000;N.dirty=true;}))),el('div','btns',dbtn('Zavřít',()=>dlg(),true)));};
 
 /* ---------- wardrobe ---------- */
 let wi=4,tryOn={},making=false; // making = the very first visit, before the game starts
@@ -874,25 +969,26 @@ const P={x:0,y:0,path:[],then:null,back:false,mv:false};
 function layout(){
  const g=Math.sqrt(W*H/350000),w=W/g,h=H/g;if(Math.abs(w-WW)<.5&&P.x)return;
  const kx=w/WW,ky=h/WH,first=!P.x;WW=w;WH=h;G=g;const at=(k,x,y)=>{ST[k].x=x*w;ST[k].y=WALL+y*(h-WALL);};
- if(w>h){at('work',.14,.2);at('box',.84,.2);at('wear',.37,.2);at('mini',.57,.2);at('pc',.2,.66);at('shop',.74,.6);}
- else{at('work',.24,.14);at('box',.76,.14);at('wear',.3,.4);at('mini',.7,.4);at('pc',.2,.76);at('shop',.68,.7);}
+ if(w>h){at('work',.14,.2);at('box',.38,.2);at('wear',.63,.2);at('mini',.84,.2);at('pc',.2,.66);at('shop',.74,.6);}
+ else{at('work',.31,.14);at('box',.67,.14);at('wear',.3,.4);at('mini',.7,.4);at('pc',.2,.76);at('shop',.68,.7);}
+ {const a=ST.work,b=ST.box,m=w>h?a.w/2+14:0;a.x=w>h?Math.max(a.x,m):w/2-84;b.x=a.x+a.w/2+b.w/2+12;} // making and packing stand side by side
  for(const k of['work','box','mini','wear']){ST[k].sx=ST[k].x;ST[k].sy=ST[k].y+ST[k].h/2+(k==='mini'||k==='wear'?(w>h?74:92):40);}
  ST.shop.sx=ST.shop.x;ST.shop.sy=ST.shop.y-ST.shop.h/2-16;ST.pc.sx=ST.pc.x+ST.pc.w/2+34;ST.pc.sy=ST.pc.y+20;
- if(first){P.x=w*.46;P.y=WALL+(h-WALL)*(w>h?.56:.61);}else{P.x*=kx;P.y*=ky;P.path=[];const t=P.then;if(t)walkTo(ST[t].sx,ST[t].sy,t);}
+ if(first){P.x=w*.46;P.y=WALL+(h-WALL)*(w>h?.56:.61);}else{P.x*=kx;P.y*=ky;P.path=[];const t=P.then;if(t)walkTo(ST[t].sx,ST[t].sy,t);for(const f of Object.values(N.pals)){f.path=[];[f.x,f.y]=palSpot(f);}}
 }
 const zone=t=>[t.x-t.w/2-28,t.y-t.h/2-10,t.x+t.w/2+28,t.y+t.h/2+30];
 const inZ=(x,y,z)=>x>z[0]&&x<z[2]&&y>z[1]&&y<z[3];
 function crosses(a,b,z){let lo=0,hi=1;for(const i of[0,1]){const d=b[i]-a[i],p=z[i]+.5,q=z[i+2]-.5;if(Math.abs(d)<1e-6){if(a[i]<=p||a[i]>=q)return false;}else{let u=(p-a[i])/d,v=(q-a[i])/d;if(u>v)[u,v]=[v,u];lo=Math.max(lo,u);hi=Math.min(hi,v);if(lo>=hi)return false;}}return true;}
 /* shortest way around the furniture */
-function walkTo(x,y,then=null){
+function walkTo(x,y,then=null,who=P){
  x=clamp(x,30,WW-30);y=clamp(y,WALL+22,WH-14);const zs=Object.values(ST).map(zone);
  for(const z of zs)if(inZ(x,y,z)){const o=[[z[0],y],[z[2],y],[x,z[1]],[x,z[3]]].filter(p=>p[0]>=20&&p[0]<=WW-20&&p[1]>=WALL+10&&p[1]<=WH-8).sort((a,b)=>Math.hypot(a[0]-x,a[1]-y)-Math.hypot(b[0]-x,b[1]-y))[0];if(o)[x,y]=o;}
- const N=[[P.x,P.y],[x,y]];for(const z of zs)for(const p of[[z[0],z[1]],[z[2],z[1]],[z[0],z[3]],[z[2],z[3]]])if(p[0]>=14&&p[0]<=WW-14&&p[1]>=WALL+4&&p[1]<=WH-4&&!zs.some(q=>inZ(p[0],p[1],[q[0]+1,q[1]+1,q[2]-1,q[3]-1])))N.push(p);
+ const N=[[who.x,who.y],[x,y]];for(const z of zs)for(const p of[[z[0],z[1]],[z[2],z[1]],[z[0],z[3]],[z[2],z[3]]])if(p[0]>=14&&p[0]<=WW-14&&p[1]>=WALL+4&&p[1]<=WH-4&&!zs.some(q=>inZ(p[0],p[1],[q[0]+1,q[1]+1,q[2]-1,q[3]-1])))N.push(p);
  const D=N.map((_,i)=>i?1e9:0),from=[],done=[];
  for(;;){let u=-1;N.forEach((_,i)=>{if(!done[i]&&D[i]<1e9&&(u<0||D[i]<D[u]))u=i;});if(u<0||u===1)break;done[u]=true;
   N.forEach((p,i)=>{if(done[i]||zs.some(z=>crosses(N[u],p,z)))return;const d=D[u]+Math.hypot(p[0]-N[u][0],p[1]-N[u][1]);if(d<D[i]){D[i]=d;from[i]=u;}});}
- P.path=[];if(D[1]<1e9)for(let i=1;i;i=from[i])P.path.unshift(N[i]);else P.path=[[x,y]];
- P.then=then;
+ who.path=[];if(D[1]<1e9)for(let i=1;i;i=from[i])who.path.unshift(N[i]);else who.path=[[x,y]];
+ who.then=then;if(who===P)netMove(x,y,then);
 }
 function tapHome(e){
  const b=cv.getBoundingClientRect(),x=(e.clientX-b.left)/G,y=(e.clientY-b.top)/G;
@@ -902,12 +998,15 @@ function tapHome(e){
  walkTo(x,y);P.mark={x:clamp(x,30,WW-30),y:clamp(y,WALL+22,WH-14),t:1};
 }
 const qPos=i=>[ST.shop.x+[-70,70,0][i],Math.min(ST.shop.y+ST.shop.h/2+114,WH-8)];
+function stride(o,dt){
+ let left=240*dt;o.mv=!!o.path.length;
+ while(left>0&&o.path.length){const[a,b]=o.path[0],dx=a-o.x,dy=b-o.y,d=Math.hypot(dx,dy);if(d>1)o.back=dy<-Math.abs(dx)*.5;
+  if(d<=left){o.x=a;o.y=b;left-=d;o.path.shift();}else{o.x+=dx/d*left;o.y+=dy/d*left;left=0;}}
+}
 function walk(dt){
  if(P.mark&&(P.mark.t-=dt*1.6)<0)P.mark=null;
  for(const q of S.queue)q.e=Math.min(1,(q.e||0)+dt*.8);
- let left=240*dt;P.mv=!!P.path.length;
- while(left>0&&P.path.length){const[a,b]=P.path[0],dx=a-P.x,dy=b-P.y,d=Math.hypot(dx,dy);if(d>1)P.back=dy<-Math.abs(dx)*.5;
-  if(d<=left){P.x=a;P.y=b;left-=d;P.path.shift();}else{P.x+=dx/d*left;P.y+=dy/d*left;left=0;}}
+ stride(P,dt);
  if(P.mv){P.s=(P.s||0)-dt;if(P.s<0){P.s=.24;tone(150,.05,{to:110,v:.05});}}
  if(!P.path.length&&P.then){const k=P.then;P.then=null;P.back=k!=='shop';snd.pop();go(k);}
 }
@@ -949,6 +1048,7 @@ function dHome(){
  if(P.mark)ell(c,P.mark.x,P.mark.y,20*(1.4-P.mark.t),9*(1.4-P.mark.t),null,'#ff5fa2',4);
  const L=Object.keys(ST).map(k=>[ST[k].y+ST[k].h/2,()=>{DRAW[k](c,ST[k]);if(low(k))label(c,k,ST[k].y+ST[k].h/2+11,k===hint());}]);
  L.push([P.y,()=>mini(c,avatar(S.me),P.x,P.y,P.mv,P.back)]);
+ for(const f of Object.values(N.pals))L.push([f.y,()=>mini(c,f.look,f.x,f.y,f.mv,f.back)]);
  S.queue.forEach((q,i)=>{const[x,y]=qPos(i),e=q.e||0;L.push([y+1,()=>mini(c,q,x,y+(1-e)*120,e<1)]);});
  if(has('plants'))for(const x of[26,WW-26])L.push([WH-14,()=>put(c,x,WH-34,.72,c=>{for(const a of[-1,0,1]){c.beginPath();c.moveTo(0,0);c.lineTo(a*20,-44-(a?0:16));c.strokeStyle='#3da56b';c.lineWidth=6;c.stroke();put(c,a*20,-46-(a?0:16),.6,c=>deco(c,'flower'));}rr(c,-22,-6,44,38,8,'#b99bff',INK,4);})]);
  L.sort((a,b)=>a[0]-b[0]).forEach(o=>o[1]());
@@ -956,6 +1056,7 @@ function dHome(){
  for(const k in ST){const t=ST[k],up=k==='pc'?86:k==='shop'?-t.h-21:58,y=t.y-t.h/2-up+(k==='pc'?32:k==='shop'?-10:32);
   const ly=low(k)?t.y+t.h/2+11:y-(k==='pc'?8:0);if(!low(k))label(c,k,ly,k===hk);
   if(k===hk&&!P.path.length){const ay=(k==='shop'?t.y-t.h/2-10:ly-20)+Math.sin(time*5)*4;c.beginPath();c.moveTo(t.x-13,ay-15);c.lineTo(t.x+13,ay-15);c.lineTo(t.x,ay);c.closePath();c.lineJoin='round';c.fillStyle='#ff5fa2';c.fill();c.strokeStyle=INK;c.lineWidth=3;c.stroke();}}
+ for(const o of[P,...Object.values(N.pals)])if(o.em)smileBubble(c,o);
  c.restore();
 }
 function dTitle(){
@@ -985,7 +1086,7 @@ function update(dt){
   if(fill()>.9995){pouring=false;snd.yay();burst(0,0,18);ui();}
  }
  if(closing&&scr==='box'){closing+=dt;if(closing>1.1){snd.pop();sealBox();}}
- if(scr==='home')walk(dt);if(M)catchStep(dt);if(Z)pizzaStep(dt);
+ netStep(dt);if(scr==='home')walk(dt);if(M)catchStep(dt);if(Z)pizzaStep(dt);
  if(scr==='shop'){
   if(!C){if(S.queue.length)wait-=dt;if(wait<0){newC();ui();}}
   else{C.t+=dt;
