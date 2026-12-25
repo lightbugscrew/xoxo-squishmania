@@ -354,7 +354,7 @@ const item=(on,label,name,ic,fn)=>{const b=btn('it'+(on?' on':''),()=>{snd.tap()
 const row=(...k)=>el('div','row',...k), wrow=(...k)=>el('div','row wrap',...k);
 const back=fn=>btn('big lite',()=>{snd.tap();fn();ui();},'Zpět');
 function next(label,ok,fn){const b=btn('big',()=>{snd.pop();fn();ui();},label);b.disabled=!ok;return b;}
-function go(s){tryOn={};making=false;parts=[];if(M)endCatch();Z=null;scr=s;drag=null;pouring=false;$('#calc').hidden=true;netGo(s);if(s==='home'&&C&&(C.st==='open'||C.st==='out'))C=null;P.path=[];P.then=null;ui();if(s==='home'&&N.want&&S.me){const w=N.want;N.want=null;netJoin(w);}}
+function go(s){tryOn={};making=false;parts=[];if(M)endCatch();if(T)endTower();Z=null;scr=s;drag=null;pouring=false;$('#calc').hidden=true;netGo(s);if(s==='home'&&C&&(C.st==='open'||C.st==='out'))C=null;P.path=[];P.then=null;ui();if(s==='home'&&N.want&&S.me){const w=N.want;N.want=null;netJoin(w);}}
 function visit(k){go('home');walkTo(ST[k].sx,ST[k].sy,k);}
 
 function ui(){
@@ -478,6 +478,7 @@ cv.addEventListener('pointerdown',e=>{
  audio();const[x,y]=pos(e);
  if(scr==='home'){tapHome(e);return;}
  if(M){M.tx=x;return;}
+ if(T){dropTower();return;}
  if(Z){pizzaTap(x,y,e);return;}
  if(scr==='work'){
   if(step===1&&fill()<.999)pouring=true;
@@ -778,7 +779,7 @@ const openLook=t=>{const m={};WEAR.forEach((w,i)=>{const v=w.o[parseInt(String(t
 const netData=()=>Object.assign({i:N.id,t:{'.sv':'timestamp'},w:packLook()},N.me);
 async function netPut(slot){
  const q=await fetch(netUrl(slot),{method:'PUT',body:JSON.stringify(netData())});if(!q.ok){if(q.status===401||q.status===403)return false;throw Error('net '+q.status);}
- const j=await q.json();N.off=j.t-Date.now();return true;
+ const j=await q.json();if(typeof j.t==='number')N.off=j.t-Date.now();return true;
 }
 /* take a free place; the database refuses a place that somebody else is using */
 async function netTake(){
@@ -801,11 +802,12 @@ function netListen(){
  if(N.es)N.es.close();N.d={};const es=N.es=new EventSource(netUrl());
  const on=patch=>e=>{if(N.es!==es)return;const m=JSON.parse(e.data),p=m.path.split('/').filter(Boolean);
   const set=(p,v)=>{if(!p.length){N.d=Object.assign({},v);return;}let o=N.d;for(const k of p.slice(0,-1))o=o[k]=Object.assign({},o[k]);v===null?delete o[p[p.length-1]]:o[p[p.length-1]]=v;};
-  if(patch)for(const k in m.data)set([...p,...k.split('/')],m.data[k]);else set(p,m.data);netPals();};
+  if(patch)for(const k in m.data)set([...p,...k.split('/')],m.data[k]);else set(p,m.data);netPals(p.length===0||+p[0]===N.slot);};
  es.addEventListener('put',on(false));es.addEventListener('patch',on(true));
 }
 function palSpot(f){const t=ST[SK[f.k]];return t?[clamp(t.sx+(f.slot-1.5)*24,30,WW-30),t.sy+4+f.slot]:[clamp(f.tx/1000*WW,30,WW-30),clamp(WALL+f.ty/1000*(WH-WALL),WALL+22,WH-14)];}
-function netPals(){
+function netPals(own){
+ if(own&&N.d[N.slot]&&N.d[N.slot].i===N.id&&N.d[N.slot].t>0)N.off=N.d[N.slot].t-Date.now(); // the server's clock
  if(N.slot>=0&&N.d[N.slot]&&N.d[N.slot].i!==N.id)N.dirty=true; // somebody took my place while I was away
  for(let i=0;i<4;i++){const o=N.d[i];let f=N.pals[i];
   if(i===N.slot||!isHere(o)||o.i===N.id){if(f){delete N.pals[i];if(scr==='home')snd.pop();}continue;}
@@ -873,8 +875,9 @@ function dWear(){
 /* ---------- minigames: add another one to MINIS ---------- */
 const CATCH=[['růžové','#ff7eb3'],['žluté','#ffe066'],['zelené','#6fd6a0'],['modré','#6bbcff'],['fialové','#a586ff']].map(([n,c],i)=>({n,c,q:{m:Object.keys(MOLDS)[i],done:true,glit:false,layers:[{c,a:1}],eyes:'shine',mouth:'cat',dec:[]}}));
 const MINIS={catch:{n:'Chytání',d:'Chytej skviše, které mají stejnou barvu jako košík. Za každou je 1 coin.',start:startCatch,ic:c=>basket(c,'#ff7eb3',.75)},
- pizza:{n:'Squish pizza',d:'Vytvoř si svoji squish pizzu! Za každou dobrotu navrch je 1 coin, nejvíc 10.',start:startPizza,ic:c=>put(c,0,0,.4,c=>pizza(c,PIZZA0))}};
-let mg='catch',Z=null; // chosen minigame; the pizza being made
+ pizza:{n:'Squish pizza',d:'Vytvoř si svoji squish pizzu! Za každou dobrotu navrch je 1 coin, nejvíc 10.',start:startPizza,ic:c=>put(c,0,0,.4,c=>pizza(c,PIZZA0))},
+ tower:{n:'Věž ze skvišů',d:'Ťukni ve správnou chvíli a stav skviše na sebe! Za každý je 1 coin, nejvíc 30.',start:startTower,ic:c=>[3,1,0].forEach((k,i)=>put(c,[-3,4,-2][i],34-i*31,.15,c=>squishy(c,CATCH[k].q)))}};
+let mg='catch',T=null,Z=null; // chosen minigame; the pizza being made
 /* squish pizza: st 0 dough, 1 sauce, 2 toppings, 3 oven, 4 done */
 const PSH={round:'Kulatá',heart:'Srdíčko',cat:'Kočička',star:'Hvězda'};
 const ROUND=new Path2D();ROUND.arc(0,0,122,0,TAU);
@@ -945,7 +948,68 @@ function catchStep(dt){
  M.list=M.list.filter(o=>!o.got&&o.y<H/K/2+70);
  if(M.t<=0){endCatch();ui();}
 }
+/* ---------- squishy tower: heights are counted from the cushion up ---------- */
+const TOP=30,TK=.3,TKEY='xoxo-squishmania-vez';
+let last2=null,best=0;try{best=clamp(parseInt(localStorage.getItem(TKEY))||0,0,TOP);}catch(e){}
+const floorT=()=>Math.min(H/K/2-44,170),swingT=()=>-H/K/2+98,ampT=()=>Math.min(W/K/2-44,135);
+function newT(){
+ const k=Object.keys(MOLDS);let m;do m=rnd(k);while(T&&m===T.m);const[,e,o]=rnd(SMILES),q={m,done:true,glit:Math.random()<.2,layers:[{c:rnd(CATCH).c,a:1}],eyes:e,mouth:o,dec:[]};
+ const i=document.createElement('canvas');i.width=i.height=360;const c=i.getContext('2d');c.translate(180,180);c.scale(1.3,1.3);squishy(c,q);
+ if(T)T.m=m;return{i,h:(120-MOLDS[m].top)*TK*.9,x:0,y:0,v:0,r:0,t:9,a:0};
+}
+function startTower(){last2=null;T=null;const o=newT();T={list:[],off:[],top:0,cam:0,cx:0,ph:Math.PI/2,life:3,o,st:0,end:0,say:null};o.x=ampT();}
+function endTower(){const n=T.list.length;T=null;last2={n,rec:n>best};if(n>best){best=n;try{localStorage.setItem(TKEY,n);}catch(e){}}S.coins+=n;save();if(n)snd.yay();}
+const lastX=()=>T.list.length?T.list[T.list.length-1].x:0;
+function dropTower(){if(!T||T.st||T.end)return;T.st=1;T.o.y=floorT()+T.cam-swingT()-120*TK;T.o.v=0;snd.pop();}
+function towerStep(dt){
+ const n=T.list.length,amp=ampT();
+ if(T.say&&(T.say.t-=dt)<0)T.say=null;
+ for(const b of T.list)b.t+=dt;
+ T.off=T.off.filter(b=>{b.v-=1100*dt;b.y+=b.v*dt;b.x+=b.vx*dt;b.r+=b.vr*dt;return b.y>T.cam-200;});
+ T.cam+=(Math.max(0,T.top-(floorT()-62))-T.cam)*Math.min(1,dt*7);T.cx+=(lastX()-T.cx)*Math.min(1,dt*4);
+ if(T.end){if((T.end-=dt)<=0){endTower();ui();}return;}
+ const o=T.o;
+ if(!T.st){T.ph+=dt*(1.5+Math.min(n,TOP)*.055);o.x=lastX()+Math.sin(T.ph)*amp;return;}
+ o.v+=1500*dt;o.y-=o.v*dt;if(o.y>T.top)return;
+ const dx=o.x-lastX(),ok=Math.abs(dx)<(n?36:70);T.st=0;
+ if(ok){
+  const exact=n>0&&Math.abs(dx)<8;if(exact)o.x=lastX();o.y=T.top;T.top+=o.h;T.list.push(o);
+  [.34,.18,.09].forEach((a,i)=>{const b=T.list[n-i];if(b){b.t=0;b.a=a;}});snd.squish();
+  const y=floorT()+T.cam-o.y;if(exact){snd.coin();T.say={s:'Přesně!',t:1};burst(o.x-T.cx,y-30,14);}else burst(o.x-T.cx,y-10,5,'heart');
+  if(n+1>=TOP){T.end=1.6;T.say={s:'Až ke hvězdám!',t:2};burst(0,-40,40);snd.yay();}
+ }else{
+  const s=dx<0?-1:1,near=Math.abs(dx)<74;o.v=near?210:-o.v*.6;o.vx=near?s*120:0;o.vr=s*(near?5:1.5);T.off.push(o);T.life--;snd.no();
+  if(!T.life){T.end=1.2;T.say={s:n?'Pěkná věž!':'Zkus to znovu!',t:2};}else T.say={s:'Jejda!',t:.9};
+ }
+ T.o=newT();T.ph=Math.PI*(Math.random()<.5?.5:1.5);/* always from the side, so quick tapping does not help */T.o.x=lastX()+Math.sin(T.ph)*amp;ui();
+}
+function drawT(c,b,x,y){const k=b.t<2?b.a*Math.exp(-5*b.t)*Math.cos(17*b.t):0,z=360/1.3*TK;c.save();c.translate(x,y);c.scale(1+k*.7,1-k);if(b.r){c.translate(0,-36);c.rotate(b.r);c.translate(0,36);}c.drawImage(b.i,-z/2,-120*TK-z/2,z,z);c.restore();}
+const mixC=(a,b,k)=>'rgb('+a.map((v,i)=>Math.round(v+(b[i]-v)*k)).join()+')';
+function dTower(){
+ const f=floorT(),cam=T?T.cam:0,up=clamp(cam/1300,0,1),g=cx.createLinearGradient(0,0,0,H);
+ g.addColorStop(0,mixC([174,226,255],[74,52,140],up));g.addColorStop(1,mixC([255,240,248],[255,158,205],up));cx.fillStyle=g;cx.fillRect(0,0,W,H);
+ for(let i=0;i<26;i++){const y=((i*89%1000)/1000*H*1.2+cam*K*.15)%(H*1.2)-H*.1;cx.globalAlpha=up*(.6+.4*Math.sin(time*3+i));starP(cx,(i*137.5%1000)/1000*W,y,7+i%3*4,.45,'#fff3a0');}cx.globalAlpha=1;
+ for(let i=0;i<6;i++){const x=((i*.31*W+time*7*(1+i%2))%(W+180))-90,y=((i*.23*H+cam*K*.45)%(H+140))-70;cx.globalAlpha=.85-up*.45;for(const[a,b,q]of[[-26,4,18],[0,-6,26],[28,4,20]])ell(cx,x+a,y+b,q,q,'#fff');}cx.globalAlpha=1;
+ mid(c=>{
+  const Y=h=>f+cam-h;c.save();if(T)c.translate(-T.cx,0);
+  if(Y(0)<H/K/2+80){c.fillStyle='#bdeccb';c.fillRect(-2000,Y(0)+26,4000,400);rr(c,-92,Y(0)-8,184,42,20,'#ff9fc4',INK,5);for(let i=-3;i<4;i++)ell(c,i*24,Y(0)+13,5,5,'#fff');}
+  if(!T){let y=0;for(const b of demoT()){drawT(c,b,b.x+Math.sin(time*2)*y*.02,Y(y));y+=b.h;}}
+  else{
+   for(const b of T.list){const y=Y(b.y);if(y>-H/K/2-20&&y<H/K/2+100)drawT(c,b,b.x,y);}
+   for(const b of T.off)drawT(c,b,b.x,Y(b.y));
+   if(!T.end){const o=T.o,y=T.st?Y(o.y):swingT()+120*TK;if(!T.st){c.setLineDash([4,12]);c.lineCap='round';c.beginPath();c.moveTo(o.x,y+8);c.lineTo(o.x,Y(T.top)-6);c.strokeStyle='#5b214966';c.lineWidth=4;c.stroke();c.setLineDash([]);}
+    drawT(c,o,o.x,y);}
+  }
+  c.restore();const y=-H/K/2+30;
+  if(!T){if(last2){rr(c,-130,y-23,260,46,23,'#fff',INK,4);txt(c,last2.rec?'Nový rekord: '+last2.n:'Výška věže: '+last2.n,0,y+1,22);}return;}
+  rr(c,-150,y-21,300,42,21,'#fff',INK,4);txt(c,'Věž '+T.list.length,-134,y+1,20,INK,'left');for(let i=0;i<3;i++)heartP(c,68+i*28,y,9,i<T.life?'#ff5fa2':'#f3dbe6',INK);
+  if(T.say){const k=Math.min(1,T.say.t*5);c.save();c.translate(0,H/K/2-32);c.scale(k*.85,k*.85);rr(c,-125,-24,250,48,24,'#ffe27a',INK,4);txt(c,T.say.s,0,1,24);c.restore();}
+ });
+}
+let demo=null;
+function demoT(){if(!demo){demo=[0,1,2,3].map(newT);demo.forEach((b,i)=>b.x=[0,-7,6,-3][i]);}return demo;}
 function dMini(dt){
+ if(T||!M&&!Z&&mg==='tower'){dTower();return;}
  if(Z||!M&&mg==='pizza'){dPizza(dt);return;}
  cx.fillStyle='#d9ccff';cx.fillRect(0,0,W,H);for(let i=0;i<22;i++)starP(cx,(i*137.5%1000)/1000*W,(i*89%1000)/1000*H,8+i%3*4,.5,'#efe7ff');
  const by=Math.min(H/K/2-56,160);cx.fillStyle='#b99bff';cx.fillRect(0,H/2+(by+44)*K,W,H);
@@ -957,8 +1021,9 @@ function dMini(dt){
 function miniUI(){
  if(M){const w=el('div','row',icon(c=>basket(c,CATCH[M.want].c,.8),1));w.firstChild.style.cssText='width:110px;height:110px';return[h2('Chytej '+CATCH[M.want].n+'!'),w,el('p','','Posouvej košík prstem nebo myší.')];}
  if(Z)return pizzaUI();
- const won=mg==='catch'&&last1!=null;
- return[h2(won?'Růžové coiny: +'+last1:'Vyber si minihru'),wrow(...Object.entries(MINIS).map(([k,m])=>item(mg===k,m.n,'',icon(m.ic,1),()=>mg=k))),el('p','',MINIS[mg].d),
+ if(T)return[h2('Pusť skviše na věž!'),el('p','','Ťukni do obrázku, až bude skviš nad věží. Máš tři srdíčka.'),el('div','btns',btn('big',dropTower,'Pustit'))];
+ const won=mg==='catch'?last1!=null:mg==='tower'&&!!last2,got=mg==='tower'?last2&&last2.n:last1;
+ return[h2(won?'Růžové coiny: +'+got:'Vyber si minihru'),wrow(...Object.entries(MINIS).map(([k,m])=>item(mg===k,m.n,'',icon(m.ic,1),()=>mg=k))),el('p','',MINIS[mg].d+(mg==='tower'&&best?' Tvůj rekord: '+best+'.':'')),
   el('div','btns',next(won?'Hrát znovu':'Hrát',true,()=>MINIS[mg].start()))];
 }
 
@@ -1086,7 +1151,7 @@ function update(dt){
   if(fill()>.9995){pouring=false;snd.yay();burst(0,0,18);ui();}
  }
  if(closing&&scr==='box'){closing+=dt;if(closing>1.1){snd.pop();sealBox();}}
- netStep(dt);if(scr==='home')walk(dt);if(M)catchStep(dt);if(Z)pizzaStep(dt);
+ netStep(dt);if(scr==='home')walk(dt);if(M)catchStep(dt);if(T)towerStep(dt);if(Z)pizzaStep(dt);
  if(scr==='shop'){
   if(!C){if(S.queue.length)wait-=dt;if(wait<0){newC();ui();}}
   else{C.t+=dt;
