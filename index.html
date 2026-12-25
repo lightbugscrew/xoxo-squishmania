@@ -110,6 +110,7 @@ const $=s=>document.querySelector(s), INK='#5b2149', TAU=Math.PI*2;
 const rnd=a=>a[Math.random()*a.length|0], clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 
 /* ---------- data ---------- */
+const TOES=[-62,-21,21,62].map(a=>[Math.sin(a*Math.PI/180)*97,14-Math.cos(a*Math.PI/180)*97]);
 const MOLDS={
  cat:{n:'Kočička',top:-134,fy:12,p:new Path2D('M-108,10C-112,-30 -108,-90 -98,-122C-94,-134 -80,-132 -72,-122L-44,-92C-16,-100 16,-100 44,-92L72,-122C80,-132 94,-134 98,-122C108,-90 112,-30 108,10C108,80 60,112 0,112C-60,112 -108,80 -108,10Z')},
  bear:{n:'Medvídek',top:-114,fy:6,p:new Path2D('M-58,-84C-66,-120 -118,-120 -118,-76C-118,-56 -108,-44 -98,-38C-108,-20 -110,0 -108,16C-104,78 -58,112 0,112C58,112 104,78 108,16C110,0 108,-20 98,-38C108,-44 118,-56 118,-76C118,-120 66,-120 58,-84C24,-102 -24,-102 -58,-84Z')},
@@ -119,7 +120,9 @@ const MOLDS={
  rasp:{n:'Malina',top:-112,fy:0,p:raspMold()},
  flower:{n:'Kytička',top:-122,fy:-10,p:flowerMold()},
  rect:{n:'Obdélník',top:-112,fy:-12,p:new Path2D('M-60,-112 H60 Q86,-112 86,-86 V92 Q86,118 60,118 H-60 Q-86,118 -86,92 V-86 Q-86,-112 -60,-112 Z')},
- heart:{n:'Srdíčko',top:-114,fy:-22,p:new Path2D('M0,-76 C22,-130 124,-134 124,-42 C124,32 44,78 0,118 C-44,78 -124,32 -124,-42 C-124,-134 -22,-130 0,-76 Z')} // add new moulds at the end: saved-game links count positions
+ heart:{n:'Srdíčko',top:-114,fy:-22,p:new Path2D('M0,-76 C22,-130 124,-134 124,-42 C124,32 44,78 0,118 C-44,78 -124,32 -124,-42 C-124,-134 -22,-130 0,-76 Z')},
+ paw:{n:'Tlapička',top:-108,fy:18,p:pawMold()},
+ kitten:{n:'Koťátko',top:-112,fy:0,p:new Path2D('M-106,-10 L-98,-92 Q-94,-118 -74,-104 L-40,-82 Q0,-92 40,-82 L74,-104 Q94,-118 98,-92 L106,-10 C134,62 78,118 0,118 C-78,118 -134,62 -106,-10 Z')} // add new moulds at the end: saved-game links count positions
 };
 function starMold(){
  const p=new Path2D(),v=[];for(let i=0;i<10;i++){const a=i*Math.PI/5-Math.PI/2,q=i%2?86:138;v.push([Math.cos(a)*q,Math.sin(a)*q+4]);}
@@ -127,6 +130,10 @@ function starMold(){
 }
 function flowerMold(){ // six round petals
  const p=new Path2D(),D=77,R=44;for(let i=0;i<180;i++){const a=i/180*Math.PI*2,n=Math.PI/3,d=((a+n/2)%n)-n/2,q=D*Math.cos(d)+Math.sqrt(R*R-(D*Math.sin(d))**2);p.lineTo(Math.sin(a)*q,-Math.cos(a)*q);}p.closePath();return p;
+}
+function pawMold(){ // outline around the pad and four toes, seen from the middle
+ const p=new Path2D();for(let i=0;i<480;i++){const a=i/480*Math.PI*2,x=Math.sin(a),y=-Math.cos(a);let q=1/Math.hypot(x/102,y/(y>0?104:68));
+  for(const[tx,ty]of TOES){const b=x*tx+y*(ty-14),e=b*b-(tx*tx+(ty-14)**2)+31*31;if(b>0&&e>0)q=Math.max(q,b+Math.sqrt(e));}p.lineTo(x*q,14+y*q);}p.closePath();return p;
 }
 function raspMold(){
  const p=new Path2D();for(let i=0;i<=168;i++){const a=i/168*Math.PI*2,k=1+.07*Math.abs(Math.sin(a*7));p.lineTo(Math.cos(a)*(100-16*Math.sin(a))*k,Math.sin(a)*106*k+4);}p.closePath();return p;
@@ -238,6 +245,10 @@ function squishy(c,q,time=0){
   if(q.m==='cat')for(const s of[-1,1]){c.beginPath();c.moveTo(s*90,-108);c.lineTo(s*62,-90);c.lineTo(s*96,-68);c.closePath();c.fillStyle='#ffffff77';c.fill();}
   if(q.m==='bear'){ell(c,-88,-80,17,17,'#ffffff77');ell(c,88,-80,17,17,'#ffffff77');ell(c,0,36,40,30,'#ffffff66');}
   if(q.m==='capy'){ell(c,0,52,62,48,'#ffffff55');for(const s of[-1,1])ell(c,s*72,-98,9,9,'#5b214955');}
+  if(q.m==='paw'){for(const[x,y]of TOES)ell(c,x,y,17,20,'#ffffffaa',null,0,x/160);ell(c,0,46,78,56,'#ffffff66');}
+  if(q.m==='kitten'){for(const s of[-1,1]){c.beginPath();c.moveTo(s*86,-92);c.lineTo(s*58,-68);c.lineTo(s*90,-46);c.closePath();c.fillStyle='#ffffff77';c.fill();}
+   c.strokeStyle='#5b214955';c.lineWidth=9;c.lineCap='round';for(const[x,a,b]of[[-22,-68,-48],[0,-72,-42],[22,-68,-48]]){c.beginPath();c.moveTo(x,a);c.lineTo(x*.9,b);c.stroke();}
+   for(const s of[-1,1])for(const y of[44,62]){c.beginPath();c.moveTo(s*112,y);c.lineTo(s*90,y+3);c.stroke();}}
   if(q.m==='flower')ell(c,0,4,82,68,'#ffffff55');
   if(q.m==='rasp'){for(let j=0;j<7;j++)for(let i=-3;i<=3;i++)ell(c,i*36+(j%2)*18,-94+j*33,18,18,null,'#ffffff66',4);}
   if(q.m==='berry')for(const[x,y]of[[-70,-50],[70,-50],[-84,-2],[84,-2],[-46,58],[46,58],[0,86],[0,-52]])ell(c,x,y,4,7,'#fff6c2');
@@ -247,6 +258,7 @@ function squishy(c,q,time=0){
   c.strokeStyle=INK;c.lineWidth=5;c.lineJoin='round';c.stroke(m.p);
   c.beginPath();c.ellipse(-72,-44,8,20,.5,0,TAU);c.fillStyle='#ffffffaa';c.fill();
   if(q.m==='berry'||q.m==='rasp'){c.beginPath();c.moveTo(0,-122);for(const[x,y,a,b]of[[24,-112,62,-104],[34,-92,46,-68],[20,-82,0,-58],[-20,-82,-46,-68],[-34,-92,-62,-104],[-24,-112,0,-122]])c.quadraticCurveTo(x,y,a,b);c.fillStyle='#4fc27d';c.fill();c.stroke();}
+  if(q.m==='kitten')put(c,0,96,.8,c=>{for(const s of[-1,1]){c.beginPath();c.moveTo(0,0);c.lineTo(s*38,-20);c.quadraticCurveTo(s*48,0,s*38,20);c.closePath();c.lineJoin='round';c.fillStyle='#8f6bff';c.fill();c.strokeStyle=INK;c.lineWidth=5;c.stroke();}ell(c,0,0,10,11,'#ffe27a',INK,5);});
   if(q.m==='cat'){c.lineWidth=4;c.lineCap='round';for(const s of[-1,1])for(const d of[0,1]){c.beginPath();c.moveTo(s*74,34+d*15);c.lineTo(s*104,28+d*22);c.stroke();}}
   if(q.eyes){ell(c,-66,m.fy+26,14,9,'#ff5f8f88');ell(c,66,m.fy+26,14,9,'#ff5f8f88');eyes(c,q.eyes,m.fy);}
   if(q.m==='capy'){rr(c,-24,12,48,24,12,INK);for(const s of[-1,1])ell(c,s*9,24,4,3,'#ffffff88');}
