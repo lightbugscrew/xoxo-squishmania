@@ -40,6 +40,7 @@ header b{flex:1;overflow:hidden;text-overflow:ellipsis;font-size:18px;white-spac
 .coin canvas{width:52px;height:52px;display:block}
 .coin:active{transform:scale(.9)}
 .pick{align-items:center;margin-bottom:10px}#tray .pick h2{flex:1;margin:0;min-width:120px}.pick .big{font-size:30px!important;line-height:1;min-width:64px}
+.tabs{gap:6px!important;max-width:none!important}.tabs .it{min-width:0;padding:1px;border-radius:14px}.tabs .it canvas{width:44px;height:44px}
 .btns{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
 .big{background:var(--pink2);color:#fff;border-radius:18px;padding:12px 20px;font-size:18px;font-weight:bold;min-height:50px}
 .big.lite{background:#ffe3ef;color:var(--ink)}
@@ -348,7 +349,7 @@ const item=(on,label,name,ic,fn)=>{const b=btn('it'+(on?' on':''),()=>{snd.tap()
 const row=(...k)=>el('div','row',...k), wrow=(...k)=>el('div','row wrap',...k);
 const back=fn=>btn('big lite',()=>{snd.tap();fn();ui();},'Zpět');
 function next(label,ok,fn){const b=btn('big',()=>{snd.pop();fn();ui();},label);b.disabled=!ok;return b;}
-function go(s){tryOn={};making=false;parts=[];if(M)endCatch();scr=s;drag=null;pouring=false;$('#calc').hidden=true;if(s==='home'&&C&&(C.st==='open'||C.st==='out'))C=null;P.path=[];P.then=null;ui();}
+function go(s){tryOn={};making=false;parts=[];if(M)endCatch();Z=null;scr=s;drag=null;pouring=false;$('#calc').hidden=true;if(s==='home'&&C&&(C.st==='open'||C.st==='out'))C=null;P.path=[];P.then=null;ui();}
 function visit(k){go('home');walkTo(ST[k].sx,ST[k].sy,k);}
 
 function ui(){
@@ -436,7 +437,7 @@ function giveBack(){
  const b=S.boxes.splice(C.i,1)[0];S.coins+=C.price;S.sales++;S.queue.shift();save();
  C.box=b;C.st='open';C.t=0;$('#calc').hidden=true;toast('Správně! Máš o '+C.price+' víc.');snd.yay();ui();
 }
-const look=()=>({skin:rnd(['#ffdcc2','#f3bf95','#c98a5c','#8a5636']),hair:rnd(['#4a2c22','#1f1b2e','#d98a3d','#f3cf6b','#ff7eb3','#7a5cff']),hs:Math.random()*5|0,shirt:rnd(WRAPS),glass:Math.random()<.25,hat:Math.random()<.2,
+const look=()=>({skin:rnd(['#ffdcc2','#f3bf95','#c98a5c','#8a5636']),hair:rnd(['#4a2c22','#1f1b2e','#d98a3d','#f3cf6b','#ff7eb3','#7a5cff']),hs:Math.random()*9|0,shirt:rnd(WRAPS),glass:Math.random()<.25,hat:Math.random()<.2,
  say:rnd(['Prosím jeden mystery box!','Máte mystery box?','Chci překvapení!','Copak je asi uvnitř?'])});
 function newC(){C=Object.assign({},S.queue[0]||look(),{st:'in',x:-1,t:0});snd.bell();}
 /* computer: people waiting online, and the order page */
@@ -471,6 +472,7 @@ cv.addEventListener('pointerdown',e=>{
  audio();const[x,y]=pos(e);
  if(scr==='home'){tapHome(e);return;}
  if(M){M.tx=x;return;}
+ if(Z){pizzaTap(x,y,e);return;}
  if(scr==='work'){
   if(step===1&&fill()<.999)pouring=true;
   if(step===3){for(let i=Q.dec.length-1;i>=0;i--){const d=Q.dec[i];if(Math.hypot(d.x-x,d.y-y)<(d.t==='glasses'?58:40)){drag={d,ox:d.x-x,oy:d.y-y};Q.dec.push(Q.dec.splice(i,1)[0]);snd.tap();cv.setPointerCapture(e.pointerId);return;}}}
@@ -523,6 +525,13 @@ function dBox(dt){
  const v=[];if(B.q>=0&&S.shelf[B.q])v.push(qVal(S.shelf[B.q]));if(B.plush)v.push(PLUSH[B.plush].v);if(B.gift)v.push(GIFTS[B.gift].v);if(S.up.ribbon&&v.length===3)v.push(5);
  if(v.length)mid(c=>{const s=v.join(' + ')+(v.length>1?' = '+v.reduce((a,b)=>a+b):'');rr(c,-118,-190,236,46,23,'#fff',INK,4);txt(c,s,0,-166,v.length>3?22:26);});
 }
+function hairBack(c,p){const h=p.hair;
+ if(p.hs===5)for(let i=0;i<11;i++){const a=Math.PI*.86+i/10*Math.PI*1.28;ell(c,Math.cos(a)*56,-50+Math.sin(a)*52,25,25,h,INK,5);}
+ if(p.hs===6)for(const s of[-1,1]){for(let i=0;i<5;i++)ell(c,s*(60+i*2),-34+i*21,14,14,h,INK,5);ell(c,s*68,68,9,9,'#ff7eb3',INK,4);}
+ if(p.hs===7){ell(c,68,-52,24,52,h,INK,5,-.35);ell(c,44,-92,11,11,'#ff7eb3',INK,4);}
+ if(p.hs===8)for(const s of[-1,1])ell(c,s*40,-94,23,23,h,INK,5);
+}
+function cape(c){c.beginPath();c.moveTo(-40,26);c.quadraticCurveTo(-70,90,-92,128);c.quadraticCurveTo(-45,144,0,130);c.quadraticCurveTo(45,144,92,128);c.quadraticCurveTo(70,90,40,26);c.closePath();c.lineJoin='round';c.fillStyle='#ff5f7f';c.fill();c.strokeStyle=INK;c.lineWidth=5;c.stroke();}
 function wings(c){for(const s of[-1,1]){ell(c,s*82,42,46,36,'#d9c8ff',INK,5,s*-.5);ell(c,s*70,98,30,26,'#ffc1dc',INK,5,s*.5);ell(c,s*86,40,20,14,'#fff',null,0,s*-.5);}}
 function body(c,p,h,back,short){
  const t=p.top||'tee',dress=t==='dress'||t==='princess',b=22+h;
@@ -531,30 +540,69 @@ function body(c,p,h,back,short){
  shape();c.lineJoin='round';c.fillStyle=t==='rainbow'?gfill(c,'rainbow'):p.shirt;c.fill();c.save();c.clip();
  if(t==='stripes'){c.fillStyle='#ffffffcc';for(let y=36;y<b;y+=24)c.fillRect(-60,y,120,11);}
  if(t==='stars')for(const[x,y]of[[-32,48],[2,62],[34,46],[-22,88],[26,92],[0,122],[-36,130],[36,134]])starP(c,x,y,11,.5,'#fff3a0');
+ if(t==='dots')for(let j=0;j<5;j++)for(let i=-3;i<=3;i++)ell(c,i*28+(j%2)*14,38+j*24,6.5,6.5,'#fff');
+ if(t==='hoodie'){rr(c,-28,b-42,56,30,12,'#ffffff66',INK,4);c.strokeStyle='#fff';c.lineWidth=5;c.lineCap='round';for(const s of[-1,1]){c.beginPath();c.moveTo(s*13,36);c.lineTo(s*14,62);c.stroke();}c.fillStyle='#ffffff66';c.fillRect(-60,b-9,120,9);}
+ if(t==='sport'){c.fillStyle='#ffffffcc';for(const s of[-1,1])c.fillRect(s*46-6,20,12,150);if(!back)txt(c,'7',0,74,46,'#fff');}
+ if(t==='pajama')for(const[x,y]of[[-30,48],[24,56],[-6,82],[-40,96],[36,98]]){ell(c,x,y,10,10,'#fff3a0');ell(c,x+5,y-4,9,9,p.shirt);}
+ if(t==='overall'){c.fillStyle='#5b8fe8';c.fillRect(-60,70,120,100);c.fillRect(-30,48,60,30);for(const s of[-1,1]){c.fillRect(s*24-6,20,12,34);ell(c,s*24,54,6,6,'#ffe27a',INK,2.5);}rr(c,-15,70,30,20,5,'#7eabf5',INK,3);}
+ if(t==='space'){c.fillStyle='#f2f3fb';c.fillRect(-60,20,120,150);c.fillStyle=p.shirt;c.fillRect(-60,b-26,120,10);c.fillRect(-60,24,120,12);if(!back){rr(c,-26,48,52,32,8,'#cfd6f2',INK,4);ell(c,-13,58,5,5,'#ff5f7f');ell(c,2,58,5,5,'#ffd23d');ell(c,15,58,5,5,'#6fd6a0');c.fillStyle='#7a5cff';c.fillRect(-16,69,32,5);}}
  if(t==='dress'){c.fillStyle='#ffffffcc';c.fillRect(-90,62,180,10);for(let x=-80;x<=80;x+=20)ell(c,x,b+4,11,11,'#fff');}
  if(t==='princess'){c.fillStyle='#ffffff77';c.beginPath();c.moveTo(0,60);c.lineTo(48,b+20);c.lineTo(-48,b+20);c.fill();c.fillStyle='#ffd23d';c.fillRect(-90,58,180,9);for(const[x,y]of[[-56,98],[56,98],[-20,92],[22,84],[0,108]])starP(c,x,y,7,.45,'#fff');}
  c.restore();shape();c.strokeStyle=INK;c.lineWidth=5;c.stroke();
- if(!back&&(t==='tee'||t==='dress'))heartP(c,0,t==='dress'?46:short?70:76,t==='dress'?9:14,'#fff');
+ if(t==='tutu')for(const[w,y,k]of[[92,b+6,'#ffd3e8'],[80,b-6,'#ffb8d9'],[66,b-18,'#ffe3f0']]){c.beginPath();c.moveTo(-46,b-42);c.lineTo(-w,y-8);for(let i=0;i<6;i++){const x=-w+(i+1)*w/3;c.quadraticCurveTo(x-w/6,y+14,x,y-8);}c.lineTo(46,b-42);c.closePath();c.fillStyle=k;c.fill();c.strokeStyle=INK;c.lineWidth=4;c.stroke();}
+ if(!back&&(t==='tee'||t==='dress'||t==='tutu'))heartP(c,0,t==='dress'?46:short?70:76,t==='dress'?9:14,'#fff');
+}
+function shoe(c,t,x,y){
+ if(t==='sneak'){rr(c,x-17,y-20,34,22,9,'#ff7eb3',INK,4);rr(c,x-19,y-3,38,10,5,'#fff',INK,4);}
+ if(t==='boots'){rr(c,x-16,y-36,32,42,9,'#ffd23d',INK,4);rr(c,x-18,y-38,36,10,5,'#ffe99a',INK,4);}
+ if(t==='skates'){rr(c,x-16,y-32,32,30,9,'#fff',INK,4);for(const d of[-9,9])ell(c,x+d,y+4,7,7,'#7cc8ff',INK,3.5);heartP(c,x,y-17,7,'#ff5f9f');}
+ if(t==='bunslip'){for(const d of[-6,6])ell(c,x+d,y-20,5,11,'#fff',INK,3.5);ell(c,x,y-4,19,12,'#fff',INK,4);ell(c,x-6,y-6,2.2,2.2,INK);ell(c,x+6,y-6,2.2,2.2,INK);ell(c,x,y-1,3,2,'#ff8fb5');}
+}
+function held(c,t,skin){const x=76,y=74;
+ if(t==='balloon'){c.strokeStyle=INK;c.lineWidth=3;c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x+18,20,x+14,-30);c.stroke();ell(c,x+14,-62,27,33,'#ff6f9f',INK,5);ell(c,x+5,-74,6,10,'#ffffffaa',null,0,.4);}
+ if(t==='ice'){c.beginPath();c.moveTo(x-15,50);c.lineTo(x+15,50);c.lineTo(x,88);c.closePath();c.lineJoin='round';c.fillStyle='#f0b56a';c.fill();c.strokeStyle=INK;c.lineWidth=4;c.stroke();ell(c,x,40,18,16,'#ffb8d3',INK,4);ell(c,x,20,15,14,'#a8ecd0',INK,4);ell(c,x,5,5,5,'#ff4f6f',INK,3);}
+ if(t==='wand'){c.strokeStyle=INK;c.lineWidth=11;c.lineCap='round';c.beginPath();c.moveTo(x-4,90);c.lineTo(x+12,30);c.stroke();c.strokeStyle='#b99bff';c.lineWidth=5;c.stroke();starP(c,x+15,16,24,.5,'#ffd23d',INK);}
+ if(t==='bear')put(c,x+8,72,.42,c=>plush(c,'teddy'));
+ if(t==='purse'){c.strokeStyle=INK;c.lineWidth=5;c.beginPath();c.arc(x+2,84,17,Math.PI,0);c.stroke();rr(c,x-22,82,48,34,10,'#ff7eb3',INK,4);heartP(c,x+2,98,9,'#fff');}
+ if(t==='boba'){c.strokeStyle='#ff5f9f';c.lineWidth=6;c.beginPath();c.moveTo(x+2,42);c.lineTo(x+8,14);c.stroke();c.beginPath();c.moveTo(x-17,40);c.lineTo(x+19,40);c.lineTo(x+13,90);c.lineTo(x-11,90);c.closePath();c.lineJoin='round';c.fillStyle='#ffe0c2';c.fill();c.strokeStyle=INK;c.lineWidth=4;c.stroke();for(const[a,b]of[[-6,82],[3,84],[10,79],[-2,74],[7,71]])ell(c,x+a,b,3.6,3.6,'#5a3426');}
+ ell(c,x-2,y+4,10,10,skin,INK,4);
 }
 function topping(c,p,back){ // things worn over the figure
  if(p.ex==='scarf'){rr(c,-42,4,84,24,12,'#7cc8ff',INK,5);if(!back)rr(c,14,18,24,50,8,'#7cc8ff',INK,5);}
  if(p.ex==='neck'&&!back)for(let i=-3;i<=3;i++)ell(c,i*11,40-Math.abs(i)*5,7,7,GELS[i+3],INK,2.5);
- if(p.ex==='wings'&&back)wings(c);
+ if(back){if(p.ex==='wings')wings(c);if(p.ex==='cape')cape(c);}else{
+  if(p.ex==='cape')starP(c,0,34,13,.5,'#ffd23d',INK);
+  if(p.ex==='sung'||p.ex==='heartg'){c.strokeStyle=INK;c.lineWidth=5;c.beginPath();c.moveTo(-10,-36);c.lineTo(10,-36);c.stroke();for(const s of[-1,1])if(p.ex==='sung'){rr(c,s*26-18,-48,36,25,10,'#3a2a5a',INK,4);c.strokeStyle='#ffffff99';c.lineWidth=4;c.beginPath();c.moveTo(s*26-8,-30);c.lineTo(s*26,-42);c.stroke();}else heartP(c,s*26,-34,19,'#ff5f9fdd',INK);}
+  if(p.face==='freck')for(const s of[-1,1])for(const[x,y]of[[30,-22],[38,-17],[45,-23],[36,-27]])ell(c,s*x,y,2.6,2.6,'#a8623c');
+  if(p.face==='fheart')for(const s of[-1,1])heartP(c,s*38,-18,9,'#ff3f7f');
+  if(p.face==='fstar')for(const s of[-1,1]){starP(c,s*38,-20,10,.5,'#ffd23d',INK);starP(c,s*47,-38,5,.5,'#7cc8ff');}
+  if(p.face==='whisk'){c.strokeStyle=INK;c.lineWidth=3.5;c.lineCap='round';for(const s of[-1,1])for(const d of[0,1]){c.beginPath();c.moveTo(s*28,-22+d*8);c.lineTo(s*50,-26+d*13);c.stroke();}ell(c,0,-25,6,4.5,'#ff6f9f',INK,2.5);}
+ }
+ if(p.hd==='bunny')for(const s of[-1,1]){ell(c,s*24,-112,14,34,'#fff',INK,5,s*.16);ell(c,s*24,-110,6,22,'#ffb8d3',null,0,s*.16);}
+ if(p.hd==='beanie'||p.hd==='frog'){const f=p.hd==='frog',k=f?'#7fd48f':p.shirt;if(f)for(const s of[-1,1]){ell(c,s*28,-114,16,16,k,INK,5);ell(c,s*28,-115,7,8,INK);ell(c,s*28-3,-118,3,3,'#fff');}
+  c.beginPath();c.arc(0,-68,55,Math.PI,0);c.closePath();c.lineJoin='round';c.fillStyle=k;c.fill();c.strokeStyle=INK;c.lineWidth=5;c.stroke();
+  if(f){if(!back){c.lineWidth=4;c.beginPath();c.arc(0,-98,13,.4,Math.PI-.4);c.stroke();ell(c,-26,-88,6,4,'#ff8fb5');ell(c,26,-88,6,4,'#ff8fb5');}}
+  else{rr(c,-60,-82,120,22,10,'#fff',INK,5);c.lineWidth=3;for(let x=-40;x<=40;x+=20){c.beginPath();c.moveTo(x,-78);c.lineTo(x,-65);c.stroke();}ell(c,0,-126,16,16,'#fff',INK,5);}}
+ if(p.hd==='straw'){ell(c,0,-78,86,17,'#ffe3a0',INK,5);c.beginPath();c.moveTo(-46,-80);c.bezierCurveTo(-46,-134,46,-134,46,-80);c.quadraticCurveTo(0,-68,-46,-80);c.closePath();c.fillStyle='#ffe3a0';c.fill();c.strokeStyle=INK;c.lineWidth=5;c.stroke();c.strokeStyle='#ff5f9f';c.lineWidth=11;c.beginPath();c.moveTo(-44,-88);c.quadraticCurveTo(0,-76,44,-88);c.stroke();}
+ if(p.hd==='phones'){for(const[w,k]of[[17,INK],[8,'#8f6bff']]){c.strokeStyle=k;c.lineWidth=w;c.lineCap='round';c.beginPath();c.arc(0,-44,60,Math.PI+.1,-.1);c.stroke();}for(const s of[-1,1]){rr(c,s*58-12,-62,24,42,11,'#ff7eb3',INK,5);}}
+ if(p.hd==='unicorn'){for(const s of[-1,1])ell(c,s*40,-94,11,19,'#fff',INK,5,s*.5);RAIN.slice(0,5).forEach((k,i)=>ell(c,(i-2)*17,-88+Math.abs(i-2)*5,11,11,k,INK,3.5));put(c,0,-108,.85,c=>deco(c,'horn'));}
+ if(p.hd==='band'){for(const[w,k]of[[28,INK],[18,'#ff9fc4']]){c.strokeStyle=k;c.lineWidth=w;c.lineCap='butt';c.beginPath();c.arc(0,-38,50,Math.PI+.42,-.42);c.stroke();}put(c,0,-98,.9,c=>deco(c,'bow'));}
+ if(p.hand&&p.hand!=='none')held(c,p.hand,p.skin);
  if(p.hd==='bow')put(c,30,-88,.9,c=>deco(c,'bow'));
  if(p.hd==='crown')put(c,0,-100,1.1,c=>deco(c,'crown'));
  if(p.hd==='flowers')for(let i=-2;i<=2;i++)put(c,i*21,-92+i*i*5,.55,c=>deco(c,'flower'));
  if(p.hd==='ears')for(const s of[-1,1]){c.beginPath();c.moveTo(s*12,-90);c.lineTo(s*44,-124);c.lineTo(s*52,-66);c.quadraticCurveTo(s*34,-84,s*12,-90);c.closePath();c.lineJoin='round';c.fillStyle='#fff';c.fill();c.strokeStyle=INK;c.lineWidth=5;c.stroke();c.beginPath();c.moveTo(s*26,-90);c.lineTo(s*41,-108);c.lineTo(s*45,-80);c.closePath();c.fillStyle='#ff9fc4';c.fill();}
 }
 /* the player's own figure */
-const ME0={skin:'#ffdcc2',hair:'#7a4a2c',hs:2,shirt:'#ff7eb3',top:'tee',hd:'none',ex:'none'};
+const ME0={skin:'#ffdcc2',hair:'#7a4a2c',hs:2,shirt:'#ff7eb3',top:'tee',hd:'none',ex:'none',legs:'#7a5cff',shoe:'none',hand:'none',face:'none'};
 const avatar=m=>{const p=Object.assign({},ME0,m);p.hat=p.hd==='cap';p.glass=p.ex==='glasses';return p;};
-function figure(c,p,a=0,back=false,st='ask'){rr(c,-34,88+a,26,48,12,'#7a5cff',INK,5);rr(c,8,88-a,26,48,12,'#7a5cff',INK,5);person(c,Object.assign({},p,{st}),true,back);}
+function figure(c,p,a=0,back=false,st='ask'){for(const[x,y]of[[-34,88+a],[8,88-a]]){rr(c,x,y,26,48,12,p.legs||'#7a5cff',INK,5);if(p.shoe)shoe(c,p.shoe,x+13,y+44);}person(c,Object.assign({},p,{st}),true,back);}
 function person(c,p,short,back){
  const happy=p.st==='open'||p.st==='out',hop=happy?-Math.abs(Math.sin(time*7))*10:Math.sin(time*(p.st==='in'?12:2))*3;
  c.save();c.translate(0,hop);
  if(p.hs===1||p.hs===3)rr(c,-62,-100,124,p.hs===1?150:100,50,p.hair,INK,5);
  if(p.hs===2)for(const s of[-1,1])ell(c,s*66,-66,22,30,p.hair,INK,5);
- if(p.ex==='wings'&&!back)wings(c);body(c,p,short?92:150,back,short);
+ hairBack(c,p);if(!back){if(p.ex==='wings')wings(c);if(p.ex==='cape')cape(c);}body(c,p,short?92:150,back,short);
  rr(c,-14,4,28,28,8,p.skin);ell(c,0,-42,54,52,back?p.hair:p.skin,INK,5);
  if(!back){c.save();c.beginPath();c.ellipse(0,-42,52,50,0,0,TAU);c.clip();
  c.fillStyle=p.hair;c.beginPath();c.moveTo(-60,-100);c.lineTo(60,-100);c.lineTo(60,-50);
@@ -634,11 +682,29 @@ function dPc(){
 /* ---------- figure and clothes ---------- */
 const SKINS=['#ffe6d3','#ffdcc2','#f3bf95','#c98a5c','#8a5636'],HAIRS=['#1f1b2e','#4a2c22','#7a4a2c','#d98a3d','#f3cf6b','#ff7eb3','#7a5cff','#4fc2e8'];
 const WEAR=[
- {s:'skin',n:'Barva pleti',o:SKINS},{s:'hs',n:'Účes',o:[0,1,2,3,4]},{s:'hair',n:'Barva vlasů',o:HAIRS},{s:'shirt',n:'Barva oblečení',o:[...WRAPS,'#ff6b6b','#fff3f8']},
- {s:'top',n:'Oblečení',o:['tee','stripes','stars','rainbow','dress','princess']},
- {s:'hd',n:'Na hlavu',o:['none','bow','flowers','cap','ears','crown']},{s:'ex',n:'Doplňky',o:['none','glasses','scarf','neck','wings']}];
-const PRICE={stripes:10,stars:20,rainbow:50,dress:50,princess:100,bow:10,flowers:20,cap:20,ears:50,crown:100,glasses:10,scarf:20,neck:20,wings:100};
-const WN={tee:'Tričko',stripes:'Pruhované tričko',stars:'Hvězdičkové tričko',rainbow:'Duhové tričko',dress:'Šaty',princess:'Šaty pro princeznu',none:'Nic',bow:'Mašle',flowers:'Věneček',cap:'Čepice',ears:'Kočičí ouška',crown:'Koruna',glasses:'Brýle',scarf:'Šála',neck:'Korálky',wings:'Křídla'};
+ {s:'skin',n:'Barva pleti',o:SKINS},{s:'hs',n:'Účes',o:[0,1,2,3,4,5,6,7,8]},{s:'hair',n:'Barva vlasů',o:HAIRS},{s:'shirt',n:'Barva oblečení',o:[...WRAPS,'#ff6b6b','#fff3f8']},
+ {s:'top',n:'Oblečení',o:['tee','stripes','stars','rainbow','dress','princess','dots','hoodie','sport','pajama','overall','tutu','space']},
+ {s:'hd',n:'Na hlavu',o:['none','bow','flowers','cap','ears','crown','bunny','beanie','straw','phones','unicorn','frog','band']},{s:'ex',n:'Doplňky',o:['none','glasses','scarf','neck','wings','sung','heartg','cape']},
+ {s:'legs',n:'Barva kalhot',o:['#7a5cff','#4a4a8a','#ff7eb3','#7cc8ff','#86e0b3','#ffcf5c','#ff6b6b','#fff3f8']},
+ {s:'shoe',n:'Boty',o:['none','sneak','boots','skates','bunslip']},{s:'hand',n:'Do ruky',o:['none','balloon','ice','boba','purse','wand','bear']},{s:'face',n:'Na tváře',o:['none','freck','fheart','fstar','whisk']}]; // add new things at the end of a list: saved-game links count positions
+const COLOR={skin:1,hair:1,shirt:1,legs:1};
+/* what one tab of the wardrobe shows; two tabs may share a slot */
+const TABS=[
+ {s:'skin',n:'Barva pleti',ic:c=>ell(c,0,0,46,46,'#ffdcc2',INK,6)},
+ {s:'hs',n:'Účes',ic:c=>put(c,0,34,.68,c=>person(c,avatar({hs:6,st:'ask'}),true))},
+ {s:'hair',n:'Barva vlasů',ic:c=>['#ff7eb3','#f3cf6b','#7a4a2c'].forEach((k,i)=>ell(c,(i-1)*28,i%2?-14:14,24,24,k,INK,6))},
+ {s:'shirt',n:'Barva oblečení',ic:c=>put(c,0,-68,1,c=>body(c,{shirt:'#ff7eb3'},92,false,true))},
+ {s:'top',n:'Trička a mikiny',o:['tee','stripes','dots','sport','hoodie','pajama','stars','rainbow'],ic:c=>put(c,0,-68,1,c=>body(c,{shirt:'#7cc8ff',top:'stripes'},92,false,true))},
+ {s:'top',n:'Šaty a obleky',o:['dress','tutu','overall','princess','space'],ic:c=>put(c,0,-50,.72,c=>body(c,{shirt:'#b99bff',top:'princess'},92,false,true))},
+ {s:'legs',n:'Barva kalhot',ic:c=>{for(const x of[-32,6])rr(c,x,-40,28,82,12,'#7a5cff',INK,6);}},
+ {s:'shoe',n:'Boty',ic:c=>put(c,0,26,1.9,c=>shoe(c,'sneak',0,0))},
+ {s:'hd',n:'Čepice a klobouky',o:['none','cap','beanie','straw','frog','crown'],ic:c=>put(c,0,84,.8,c=>topping(c,{hd:'straw'}))},
+ {s:'hd',n:'Do vlasů',o:['none','bow','flowers','band','ears','bunny','phones','unicorn'],ic:c=>put(c,0,0,1.2,c=>deco(c,'bow'))},
+ {s:'ex',n:'Doplňky',ic:c=>put(c,0,42,1.15,c=>topping(c,{ex:'heartg'}))},
+ {s:'face',n:'Na tváře',ic:c=>{ell(c,0,0,46,46,'#ffdcc2',INK,6);for(const s of[-1,1])heartP(c,s*20,6,12,'#ff3f7f');}},
+ {s:'hand',n:'Do ruky',ic:c=>put(c,-90,54,1,c=>held(c,'balloon','#ffdcc2'))}];
+const PRICE={stripes:10,stars:20,rainbow:50,dress:50,princess:100,bow:10,flowers:20,cap:20,ears:50,crown:100,glasses:10,scarf:20,neck:20,wings:100,dots:10,hoodie:20,sport:20,pajama:20,overall:50,tutu:50,space:100,bunny:50,beanie:20,straw:20,phones:50,unicorn:100,frog:50,band:20,sung:20,heartg:20,cape:50,sneak:10,boots:20,skates:50,bunslip:20,balloon:10,ice:10,boba:20,purse:20,wand:50,bear:50,freck:10,fheart:10,fstar:10,whisk:10};
+const WN={tee:'Tričko',stripes:'Pruhované tričko',stars:'Hvězdičkové tričko',rainbow:'Duhové tričko',dress:'Šaty',princess:'Šaty pro princeznu',none:'Nic',bow:'Mašle',flowers:'Věneček',cap:'Čepice',ears:'Kočičí ouška',crown:'Koruna',glasses:'Brýle',scarf:'Šála',neck:'Korálky',wings:'Křídla',dots:'Puntíkaté tričko',hoodie:'Mikina',sport:'Sportovní dres',pajama:'Pyžamo s měsíčky',overall:'Laclové kalhoty',tutu:'Tutu sukýnka',space:'Kosmický oblek',bunny:'Králičí ouška',beanie:'Kulich',straw:'Slaměný klobouk',phones:'Sluchátka',unicorn:'Jednorožec',frog:'Žabí čepice',band:'Čelenka na make-up',sung:'Sluneční brýle',heartg:'Srdíčkové brýle',cape:'Plášť',sneak:'Tenisky',boots:'Holínky',skates:'Kolečkové brusle',bunslip:'Králičí bačkory',balloon:'Balónek',ice:'Zmrzlina',boba:'Bubble tea',purse:'Kabelka',wand:'Kouzelná hůlka',bear:'Plyšový méďa',freck:'Pihy',fheart:'Srdíčka',fstar:'Hvězdičky',whisk:'Kočičí vousky'};
 
 /* ---------- moving a saved game to another device, as a link ---------- */
 const HOME='https://lightbugscrew.github.io/xoxo-squishmania/';
@@ -656,7 +722,7 @@ function packGame(){
 function openGame(t){ // returns a checked game or null
  try{
   const k=String(t).trim().replace(/^[\s\S]*#hra=/,'').split(/\s/)[0],a=JSON.parse(atob(k.replace(/-/g,'+').replace(/_/g,'/')));if(a[0]!==1)return null;
-  const me={},up={},own={};WEAR.forEach((w,i)=>me[w.s]=at(w.o,a[6][i]));L.u.forEach((n,i)=>{if(a[5][i])up[n]=1;});Object.keys(PRICE).forEach((n,i)=>{if(a[7][i])own[n]=1;});
+  const me={},up={},own={};WEAR.forEach((w,i)=>me[w.s]=a[6][i]===undefined&&i>6?ME0[w.s]:at(w.o,a[6][i]));L.u.forEach((n,i)=>{if(a[5][i])up[n]=1;});Object.keys(PRICE).forEach((n,i)=>{if(a[7][i])own[n]=1;});
   return{coins:Math.floor(num(a[1],0,1e6)),sales:Math.floor(num(a[2],0,1e6)),shelf:arr(a[3],12).map(openQ),boxes:arr(a[4],8).map(b=>({q:openQ(b[0]),plush:at(L.p,b[1]),gift:at(L.f,b[2]),col:at(WRAPS,b[3])})),mute:S.mute,up,queue:[],me,own};
  }catch(e){return null;}
 }
@@ -682,7 +748,7 @@ function loadDlg(){
 function askLoad(g){
  dlg(h2('Načíst tuhle hru?'),el('p','','Růžové coiny: '+g.coins+'. Skviše: '+g.shelf.length+'. Boxy: '+g.boxes.length+'.'),
   played()?el('p','','Pozor! Hra, kterou máš tady, zmizí. Je v ní '+S.coins+' coinů.'):'',
-  el('div','btns',dbtn('Ano, načíst',()=>{dlg();if(M)M=null;C=null;closing=0;B=newB();bs=0;Q=newQ();step=0;S=g;save();snd.yay();go('home');toast('Hra je načtená!');}),dbtn('Ne',()=>dlg(),true)));
+  el('div','btns',dbtn('Ano, načíst',()=>{dlg();if(M)M=null;Z=null;C=null;closing=0;B=newB();bs=0;Q=newQ();step=0;S=g;save();snd.yay();go('home');toast('Hra je načtená!');}),dbtn('Ne',()=>dlg(),true)));
 }
 function fromLink(){
  if(!location.hash.startsWith('#hra='))return;const g=openGame(location.hash);
@@ -694,16 +760,15 @@ addEventListener('hashchange',fromLink);
 /* ---------- wardrobe ---------- */
 let wi=4,tryOn={},making=false; // making = the very first visit, before the game starts
 function wearUI(){
- const me=S.me||(S.me=Object.assign({},ME0)),max=making?4:WEAR.length;wi=Math.min(wi,max-1);const W0=WEAR[wi],sl=W0.s,color=sl==='skin'||sl==='hair'||sl==='shirt',has0=k=>color||sl==='hs'||!PRICE[k]||S.own[k];
- const turn=(d,t,l)=>{const b=btn('big lite',()=>{snd.tap();tryOn={};wi=(wi+d+max)%max;ui();},t);b.setAttribute('aria-label',l);return b;};
- const head=el('div','btns pick',turn(-1,'‹','Předchozí'),h2(W0.n),turn(1,'›','Další'));
- const items=wrow(...W0.o.map((k,i)=>{const cur=(tryOn[sl]!==undefined?tryOn[sl]:Object.assign({},ME0,me)[sl])===k;
+ const me=S.me||(S.me=Object.assign({},ME0)),max=making?4:TABS.length;wi=Math.min(wi,max-1);const W0=TABS[wi],sl=W0.s,color=COLOR[sl],opts=W0.o||WEAR.find(w=>w.s===sl).o,has0=k=>color||sl==='hs'||!PRICE[k]||S.own[k];
+ const tabs=wrow(...TABS.slice(0,max).map((t,i)=>item(wi===i,'',t.n,icon(t.ic,.9),()=>{tryOn={};wi=i;})));tabs.classList.add('tabs');
+ const items=wrow(...opts.map((k,i)=>{const cur=(tryOn[sl]!==undefined?tryOn[sl]:Object.assign({},ME0,me)[sl])===k;
   const ic=color?icon(c=>ell(c,0,0,46,46,k,INK,5),1):sl==='hs'?icon(c=>person(c,avatar(Object.assign({},me,{hs:k,hd:'none',st:'ask'})),true),.62,28):icon(c=>figure(c,avatar(Object.assign({},me,{[sl]:k}))),.4,-3);
   return item(cur,color||sl==='hs'?'':has0(k)?(PRICE[k]?'Máš':k==='none'?'Nic':'Máš'):''+PRICE[k],WN[k]||W0.n+' '+(i+1),ic,()=>{if(has0(k)){tryOn={};me[sl]=k;save();}else tryOn={[sl]:k};});}));
  const t=tryOn[sl],b=[];
  if(t!==undefined){const p=PRICE[t],miss=p-S.coins,x=btn('big',()=>{if(S.coins<p||S.own[t])return;S.coins-=p;S.own[t]=1;me[sl]=t;tryOn={};save();snd.yay();burst(0,0,40);toast('Je to tvoje!');ui();},miss>0?'Chybí ti '+miss:'Koupit za '+p);x.disabled=miss>0;b.push(x);}
  else b.push(next('Hotovo',true,()=>{save();go('home');}));
- return[making?el('p','','Vytvoř si svoji figurku!'):null,head,t!==undefined?el('p','',WN[t]):null,items,el('div','btns',...b)].filter(Boolean);
+ return[making?el('p','','Vytvoř si svoji figurku!'):null,tabs,h2(t!==undefined?WN[t]:W0.n),items,el('div','btns',...b)].filter(Boolean);
 }
 function dWear(){
  room('#ffeaf3','#ffe0ed','#e9d3ff',H/2+92*K);
@@ -712,7 +777,61 @@ function dWear(){
 
 /* ---------- minigames: add another one to MINIS ---------- */
 const CATCH=[['růžové','#ff7eb3'],['žluté','#ffe066'],['zelené','#6fd6a0'],['modré','#6bbcff'],['fialové','#a586ff']].map(([n,c],i)=>({n,c,q:{m:Object.keys(MOLDS)[i],done:true,glit:false,layers:[{c,a:1}],eyes:'shine',mouth:'cat',dec:[]}}));
-const MINIS={catch:{n:'Chytání',d:'Chytej skviše, které mají stejnou barvu jako košík.',start:startCatch,ic:c=>basket(c,'#ff7eb3',.75)}};
+const MINIS={catch:{n:'Chytání',d:'Chytej skviše, které mají stejnou barvu jako košík. Za každou je 1 coin.',start:startCatch,ic:c=>basket(c,'#ff7eb3',.75)},
+ pizza:{n:'Squish pizza',d:'Vytvoř si svoji squish pizzu! Za každou dobrotu navrch je 1 coin, nejvíc 10.',start:startPizza,ic:c=>put(c,0,0,.4,c=>pizza(c,PIZZA0))}};
+let mg='catch',Z=null; // chosen minigame; the pizza being made
+/* squish pizza: st 0 dough, 1 sauce, 2 toppings, 3 oven, 4 done */
+const PSH={round:'Kulatá',heart:'Srdíčko',cat:'Kočička',star:'Hvězda'};
+const ROUND=new Path2D();ROUND.arc(0,0,122,0,TAU);
+const pPath=k=>k==='round'?ROUND:MOLDS[k].p;
+const SAUCE=[['Rajčatová','#ff6b5c'],['Jahodová','#ff8fbf'],['Čokoládová','#8a5236'],['Sýrová','#ffd95c'],['Borůvková','#8f7bff'],['Duhová','rainbow']];
+const TOPS={olive:'Oliva',shroom:'Houba',tomato:'Rajče',basil:'Bazalka',cheese:'Sýr',straw:'Jahoda',heart:'Srdíčko',star:'Hvězdička',kitty:'Mini skviše'},topPic={};
+function drawTop(c,t){
+ if(t==='olive'){ell(c,0,0,20,20,'#5a5f3c',INK,4);ell(c,0,0,8,8,'#ff6b5c',INK,3);}
+ if(t==='shroom'){rr(c,-8,-4,16,26,7,'#fff3e0',INK,4);c.beginPath();c.moveTo(-26,2);c.bezierCurveTo(-26,-32,26,-32,26,2);c.quadraticCurveTo(0,10,-26,2);c.closePath();c.fillStyle='#e9c7a0';c.fill();c.strokeStyle=INK;c.lineWidth=4;c.stroke();ell(c,-9,-11,4,4,'#fff');ell(c,8,-8,5,5,'#fff');}
+ if(t==='tomato'){ell(c,0,0,25,25,'#ff5a4f',INK,4);for(let i=0;i<4;i++){const a=i*TAU/4+.8;ell(c,Math.cos(a)*11,Math.sin(a)*11,6,6,'#ffb3a6');}}
+ if(t==='basil'){for(const s of[-1,1])ell(c,s*11,0,16,9,'#57c17a',INK,4,s*-.6);c.strokeStyle='#d6f5df';c.lineWidth=2.5;for(const s of[-1,1]){c.beginPath();c.moveTo(s*3,5);c.lineTo(s*18,-5);c.stroke();}}
+ if(t==='cheese'){c.beginPath();c.moveTo(-25,14);c.lineTo(20,-20);c.lineTo(25,16);c.closePath();c.lineJoin='round';c.fillStyle='#ffd23d';c.fill();c.strokeStyle=INK;c.lineWidth=4;c.stroke();ell(c,10,4,5,5,'#ffb52e');ell(c,-6,8,3.5,3.5,'#ffb52e');}
+ if(t==='straw'||t==='kitty')put(c,0,0,.21,c=>squishy(c,{m:t==='straw'?'berry':'kitten',done:true,glit:false,layers:[{c:t==='straw'?'#ff5f7f':'#b99bff',a:1}],eyes:'happy',mouth:'smile',dec:[]}));
+ if(t==='heart')heartP(c,0,2,21,'#ff4f8f',INK);
+ if(t==='star')starP(c,0,0,26,.55,'#ffe066',INK);
+}
+function topImg(c,t,x,y){let e=topPic[t];if(!e){e=topPic[t]=document.createElement('canvas');e.width=e.height=240;const g=e.getContext('2d');g.translate(120,120);g.scale(4,4);drawTop(g,t);}c.drawImage(e,x-30,y-30,60,60);}
+function pizza(c,z){
+ const p=pPath(z.sh);c.lineJoin='round';c.fillStyle=z.st>3?'#eeb26a':'#f7d9a6';c.fill(p);c.strokeStyle=INK;c.lineWidth=5;c.stroke(p);
+ c.save();c.clip(p);for(let i=0;i<14;i++){const a=i*TAU/14;ell(c,Math.cos(a)*112,Math.sin(a)*112,9,7,z.st>3?'#d98f45':'#ecc384');}c.restore();
+ if(z.sc){const k=.83*z.f;c.save();c.scale(k,k);c.fillStyle=gfill(c,z.sc);c.fill(p);c.strokeStyle='#5b214966';c.lineWidth=4;c.stroke(p);c.clip(p);for(let i=0;i<16;i++)ell(c,(i*67%200)-100,(i*43%200)-100,9,6,'#ffffff55',null,0,i);c.restore();}
+ for(const d of z.top)topImg(c,d.t,d.x,d.y);
+ if(z.face){const y=MOLDS[z.sh]?MOLDS[z.sh].fy:-8;ell(c,0,y+14,76,46,'#ffffffbb');ell(c,-60,y+26,12,8,'#ff5f8f99');ell(c,60,y+26,12,8,'#ff5f8f99');eyes(c,z.face[0],y);mouth(c,z.face[1],y+28);}
+}
+const PIZZA0={sh:'round',sc:'#ff6b5c',f:1,st:4,top:[['tomato',-70,-40],['olive',66,-58],['heart',-58,66],['basil',4,-86],['star',74,46],['kitty',8,84]].map(([t,x,y])=>({t,x,y})),face:['happy','laugh']};
+function startPizza(){Z={sh:'round',sc:null,f:0,st:0,top:[],pick:'tomato',t:0,face:null,won:0};}
+function pizzaIn(x,y){cx.save();cx.setTransform(1,0,0,1,0,0);const r=cx.isPointInPath(pPath(Z.sh),x/.88,y/.88);cx.restore();return r;}
+function pizzaTap(x,y,e){
+ if(Z.st===4){if(Math.hypot(x,y)<140){sp.t=.58;snd.squish();burst(x,y,5,'heart');}return;}
+ if(Z.st!==2)return;
+ for(let i=Z.top.length-1;i>=0;i--){const d=Z.top[i];if(Math.hypot(d.x-x,d.y-y)<24){drag={d,ox:d.x-x,oy:d.y-y};Z.top.push(Z.top.splice(i,1)[0]);snd.tap();if(e)cv.setPointerCapture(e.pointerId);return;}}
+ if(!pizzaIn(x,y))return;
+ if(Z.top.length>=20){toast('Pizza už je plná!');return;}
+ Z.top.push({t:Z.pick,x,y});snd.pop();if(Z.top.length===1||Z.top.length===20)ui();
+}
+function pizzaStep(dt){
+ if(Z.sc&&Z.f<1)Z.f=Math.min(1,Z.f+dt*2.2);
+ if(Z.st===3&&(Z.t+=dt)>3){Z.st=4;const f=rnd(SMILES);Z.face=[f[1],f[2]];Z.won=Math.min(10,Z.top.length);S.coins+=Z.won;save();sp.x=.5;sp.v=0;snd.yay();burst(0,0,34);ui();}
+}
+function pizzaUI(){
+ const z=Z,back2=n=>back(()=>z.st=n);
+ if(z.st===0)return[h2('Jaký tvar má mít pizza?'),wrow(...Object.keys(PSH).map(k=>item(z.sh===k,PSH[k],'',icon(c=>pizza(c,{sh:k,st:0,top:[]}),.4),()=>{z.sh=k;z.top=z.top.filter(d=>pizzaIn(d.x,d.y));}))),el('div','btns',back(()=>Z=null),next('Vybrat omáčku',true,()=>z.st=1))];
+ if(z.st===1)return[h2('Jakou dáš omáčku?'),wrow(...SAUCE.map(([n,k])=>item(z.sc===k,n,'',icon(c=>{c.scale(.5,.5);ell(c,0,0,100,100,gfill(c,k),INK,10);},1),()=>{if(z.sc!==k){z.sc=k;z.f=0;snd.drip();}}))),el('div','btns',back2(0),next('Přidat dobroty',!!z.sc,()=>z.st=2))];
+ if(z.st===2)return[h2('Vyber dobrotu a ťukni na pizzu'),wrow(...Object.keys(TOPS).map(k=>item(z.pick===k,TOPS[k],'',icon(c=>drawTop(c,k),1.7),()=>z.pick=k))),el('div','btns',back2(1),next('Upéct',z.top.length>0,()=>{z.st=3;z.t=0;}))];
+ if(z.st===3)return[h2('Pizza se peče…')];
+ return[h2('Tvoje squish pizza je hotová!'),el('p','','Růžové coiny: +'+z.won+'. Zmáčkni ji!'),el('div','btns',back(()=>Z=null),next('Nová pizza',true,startPizza))];
+}
+function dPizza(dt){
+ room('#fff1e0','#ffe8d0','#ffb9a0',H/2+92*K);
+ if(Z&&Z.st===3){mid(c=>{rr(c,-170,-160,340,330,34,'#ff8fb5',INK,6);for(let i=0;i<4;i++)ell(c,-105+i*70,-134,11,11,'#fff',INK,4);rr(c,-146,-110,292,256,24,'#5a2a3a',INK,6);ell(c,0,20,128,112,'#ff9a3d'+(Math.sin(time*6)>0?'66':'44'));put(c,0,18,.82+Math.sin(time*5)*.02,c=>pizza(c,Z));rr(c,-110,152,220*Math.min(1,Z.t/3)+1,10,5,'#ffe27a');});return;}
+ mid(c=>{ell(c,0,128,150,24,'#5b214922');ell(c,0,4,150,146,'#fff',INK,5);ell(c,0,4,132,128,null,'#ffd3e4',4);if(Z&&Z.st===4){c.scale(1+(1-sp.x)*.25,sp.x);}pizza(c,Z||PIZZA0);});
+}
 let last1=null; // result of the last round
 function basket(c,col,k=1){c.save();c.scale(k,k);
  c.beginPath();c.moveTo(-58,-14);c.lineTo(58,-14);c.lineTo(42,46);c.quadraticCurveTo(0,56,-42,46);c.closePath();c.lineJoin='round';c.fillStyle=col;c.fill();c.save();c.clip();c.strokeStyle='#ffffff77';c.lineWidth=5;for(let x=-80;x<100;x+=22){c.beginPath();c.moveTo(x,-14);c.lineTo(x+34,56);c.moveTo(x+34,-14);c.lineTo(x,56);c.stroke();}c.restore();
@@ -731,7 +850,8 @@ function catchStep(dt){
  M.list=M.list.filter(o=>!o.got&&o.y<H/K/2+70);
  if(M.t<=0){endCatch();ui();}
 }
-function dMini(){
+function dMini(dt){
+ if(Z||!M&&mg==='pizza'){dPizza(dt);return;}
  cx.fillStyle='#d9ccff';cx.fillRect(0,0,W,H);for(let i=0;i<22;i++)starP(cx,(i*137.5%1000)/1000*W,(i*89%1000)/1000*H,8+i%3*4,.5,'#efe7ff');
  const by=Math.min(H/K/2-56,160);cx.fillStyle='#b99bff';cx.fillRect(0,H/2+(by+44)*K,W,H);
  if(!M){mid(c=>{CATCH.forEach((o,i)=>put(c,(i-2)*62,-80+Math.sin(time*2+i)*14,.24,c=>squishy(c,o.q)));basket(c,'#ff7eb3',1.3);if(last1!=null){rr(c,-120,-182,240,46,23,'#fff',INK,4);txt(c,'Chyceno: '+last1,0,-158,26);}},0,20);return;}
@@ -741,8 +861,10 @@ function dMini(){
 }
 function miniUI(){
  if(M){const w=el('div','row',icon(c=>basket(c,CATCH[M.want].c,.8),1));w.firstChild.style.cssText='width:110px;height:110px';return[h2('Chytej '+CATCH[M.want].n+'!'),w,el('p','','Posouvej košík prstem nebo myší.')];}
- return[h2(last1!=null?'Růžové coiny: +'+last1:'Vyber si minihru'),row(...Object.values(MINIS).map(m=>item(true,m.n,'',icon(m.ic,1),()=>{}))),el('p','',MINIS.catch.d+' Za každou je 1 coin.'),
-  el('div','btns',next(last1!=null?'Hrát znovu':'Hrát',true,()=>MINIS.catch.start()))];
+ if(Z)return pizzaUI();
+ const won=mg==='catch'&&last1!=null;
+ return[h2(won?'Růžové coiny: +'+last1:'Vyber si minihru'),wrow(...Object.entries(MINIS).map(([k,m])=>item(mg===k,m.n,'',icon(m.ic,1),()=>mg=k))),el('p','',MINIS[mg].d),
+  el('div','btns',next(won?'Hrát znovu':'Hrát',true,()=>MINIS[mg].start()))];
 }
 
 /* ---------- the house from above ---------- */
@@ -863,7 +985,7 @@ function update(dt){
   if(fill()>.9995){pouring=false;snd.yay();burst(0,0,18);ui();}
  }
  if(closing&&scr==='box'){closing+=dt;if(closing>1.1){snd.pop();sealBox();}}
- if(scr==='home')walk(dt);if(M)catchStep(dt);
+ if(scr==='home')walk(dt);if(M)catchStep(dt);if(Z)pizzaStep(dt);
  if(scr==='shop'){
   if(!C){if(S.queue.length)wait-=dt;if(wait<0){newC();ui();}}
   else{C.t+=dt;
