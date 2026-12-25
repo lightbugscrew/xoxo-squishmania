@@ -129,7 +129,7 @@ const GELS=['#ff7eb3','#ff6b6b','#ffb35c','#ffe066','#86e0b3','#7cc8ff','#b99bff
 const EYES=['dot','shine','sleep','heart'], MOUTHS=['smile','cat','oh','tongue'];
 const DECS=['bow','heart','star','flower','crown','glasses'];
 const PLUSH={bunny:{n:'Králíček',v:5},teddy:{n:'Méďa',v:5},kitty:{n:'Kočka',v:5}};
-const GIFTS={sticker:{n:'Samolepka',v:1},scrunchie:{n:'Gumička',v:1},bracelet:{n:'Náramek',v:2},eraser:{n:'Voňavá guma',v:2},slime:{n:'Mini sliz',v:5},glow:{n:'Svítící hvězda',v:5},gold:{n:'Zlatá skviše',v:20}};
+const GIFTS={sticker:{n:'Samolepka',v:1},scrunchie:{n:'Gumička',v:1},bracelet:{n:'Náramek',v:2},eraser:{n:'Voňavá guma',v:2},slime:{n:'Mini sliz',v:5},glow:{n:'Svítící hvězda',v:5},gold:{n:'Zlatá skviše',v:20},bandbow:{n:'Čelenka na make-up s mašlí',v:5},bandears:{n:'Čelenka na make-up s oušky',v:5}}; // add new gifts at the end: saved-game links count positions
 const WRAPS=['#ff7eb3','#b99bff','#7cc8ff','#86e0b3','#ffc95c'];
 const UPS={
  decs:{n:'Nové ozdoby',p:20,d:'Roh jednorožce a motýl'},
@@ -270,6 +270,13 @@ function gift(c,t){
  if(t==='eraser'){c.save();c.rotate(-.35);rr(c,-58,-32,116,64,14,'#ff9fc4',INK,5);rr(c,-58,-32,62,64,14,'#7cc8ff',INK,5);ell(c,32,0,10,10,'#fff');c.restore();}
  if(t==='slime'){rr(c,-44,-28,88,84,18,'#86e0b3',INK,5);rr(c,-50,-54,100,28,10,'#ff7eb3',INK,5);ell(c,-14,8,5,7,INK);ell(c,14,8,5,7,INK);c.save();c.scale(.6,.6);mouth(c,'smile',40);c.restore();ell(c,-28,38,6,6,'#ffffffaa');}
  if(t==='glow'){ell(c,0,0,62,62,'#fff29a88');starP(c,0,4,54,.55,'#e6ff8a',INK);}
+ if(t==='bandbow'||t==='bandears'){ // fluffy headband for doing make-up
+  const bow=t==='bandbow',col=bow?'#ff9fc4':'#c9b2ff',lite=bow?'#ffd3e4':'#e8deff';
+  if(!bow)for(const s of[-1,1]){ell(c,s*31,-42,19,25,col,INK,5,s*.35);ell(c,s*31,-41,9,14,'#ffc1dc',null,0,s*.35);}
+  const ring=(w,k)=>{c.beginPath();c.ellipse(0,14,46,38,0,0,TAU);c.strokeStyle=k;c.lineWidth=w;c.stroke();};ring(32,INK);ring(23,col);
+  c.lineCap='round';c.strokeStyle=lite;c.lineWidth=5;for(let i=0;i<14;i++){const a=i*TAU/14;c.beginPath();c.moveTo(Math.cos(a)*42,14+Math.sin(a)*34);c.lineTo(Math.cos(a+.1)*50,14+Math.sin(a+.1)*42);c.stroke();}
+  if(bow){for(const s of[-1,1]){c.beginPath();c.moveTo(0,-26);c.bezierCurveTo(s*18,-66,s*58,-58,s*48,-26);c.bezierCurveTo(s*58,2,s*18,10,0,-26);c.fillStyle=col;c.fill();c.strokeStyle=INK;c.lineWidth=5;c.lineJoin='round';c.stroke();ell(c,s*30,-32,8,6,lite);}ell(c,0,-26,12,14,lite,INK,5);}
+ }
  if(t==='gold'){c.save();c.scale(.52,.52);squishy(c,{m:'bear',layers:[{c:'#ffcf33',a:1}],glit:true,done:true,eyes:'shine',mouth:'smile',dec:[{t:'crown',x:0,y:-104}]});c.restore();}
 }
 /* mystery box; open 0..1 lifts the lid */
@@ -353,7 +360,7 @@ function boxUI(){
  if(bs===0)return[h2('Která skviše půjde do boxu?'),row(...S.shelf.map((q,i)=>item(B.q===i,qVal(q)+'','Skviše za '+qVal(q),icon(c=>squishy(c,q),.4,4),()=>B.q=i))),el('div','btns',next('Vybrat plyšáka',B.q>=0,()=>bs=1))];
  if(bs===1)return[h2('Vyber plyšáka'),row(...Object.keys(PLUSH).map(k=>item(B.plush===k,PLUSH[k].n+' '+PLUSH[k].v,'',icon(c=>plush(c,k),.5,6),()=>B.plush=k))),el('div','btns',back(()=>bs=0),next('Vybrat překvapení',B.plush,()=>bs=2))];
  if(bs===2){const it=k=>item(B.gift===k,''+GIFTS[k].v,GIFTS[k].n,icon(c=>gift(c,k),.75),()=>B.gift=k);
-  return[h2(B.gift?GIFTS[B.gift].n:'Vyber překvapení'),row(...Object.keys(GIFTS).filter(k=>k!=='gold'||B.gift==='gold').map(it),
+  return[h2(B.gift?GIFTS[B.gift].n:'Vyber překvapení'),wrow(...Object.keys(GIFTS).filter(k=>k!=='gold'||B.gift==='gold').map(it),
    item(false,'Náhoda','',icon(c=>{rr(c,-42,-42,84,84,18,'#fff',INK,6);for(const[x,y]of[[-20,-20],[20,20],[0,0],[-20,20],[20,-20]])ell(c,x,y,8,8,'#ff5fa2');}),()=>{
     B.gift=Math.random()<.15?'gold':rnd(Object.keys(GIFTS).filter(k=>k!=='gold'&&k!==B.gift));burst(0,-40,B.gift==='gold'?34:12);if(B.gift==='gold'){snd.yay();toast('Zlatá skviše! Ta je vzácná!');}})),
    el('div','btns',back(()=>bs=1),next('Vybrat barvu',B.gift,()=>bs=3))];}
